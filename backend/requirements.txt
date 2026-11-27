@@ -1,8 +1,8 @@
 # FoodLens AI Backend - Python Dependencies
-# NOTE: Python 3.14+ has limited wheels for some ML packages.
-# paddleocr / paddlepaddle are optional OCR engines and are NOT pinned here
-# because they may not ship wheels for your Python version.
-# Install them separately if available:  pip install paddleocr
+# OCR engine (easyocr works on Python 3.14 with prebuilt wheels)
+# paddleocr / paddlepaddle are optional and may not ship wheels for your Python version.
+# Install them separately if needed:  pip install paddleocr
+easyocr>=1.7.0
 
 # FastAPI & API
 fastapi>=0.115.0

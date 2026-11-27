@@ -1,4 +1,4 @@
-"""OCR service with a modular interface. Supports paddleocr or tesseract."""
+"""OCR service with a modular interface. Supports easyocr, paddleocr or tesseract."""
 
 from typing import List, Tuple, Optional
 
@@ -22,7 +22,10 @@ class OCRService:
     def _get_reader(self):
         if self._reader is not None:
             return self._reader
-        if self.engine == "paddleocr":
+        if self.engine == "easyocr":
+            import easyocr
+            self._reader = easyocr.Reader(["en"], gpu=False, verbose=False)
+        elif self.engine == "paddleocr":
             from paddleocr import PaddleOCR
             self._reader = PaddleOCR(use_angle_cls=True, lang="en", show_log=False)
         elif self.engine == "tesseract":
@@ -37,7 +40,19 @@ class OCRService:
         reader = self._get_reader()
         results: List[OCRResult] = []
 
-        if self.engine == "paddleocr":
+        if self.engine == "easyocr":
+            raw = reader.readtext(image_path)
+            for box, text, conf in raw:
+                x_coords = [p[0] for p in box]
+                y_coords = [p[1] for p in box]
+                results.append(
+                    OCRResult(
+                        text=text,
+                        confidence=float(conf),
+                        box=(int(min(x_coords)), int(min(y_coords)), int(max(x_coords)), int(max(y_coords))),
+                    )
+                )
+        elif self.engine == "paddleocr":
             raw = reader.ocr(image_path, cls=True)
             for page in raw or []:
                 if not page:

@@ -48,6 +48,10 @@ translation_service = TranslationService()
 report_service = ReportService()
 
 
+def get_ocr_service():
+    return ocr_service.OCRService()
+
+
 @router.post("/upload", response_model=schemas.ScanOut, tags=["scan"])
 async def upload_scan(
     files: List[UploadFile] = File(...),
