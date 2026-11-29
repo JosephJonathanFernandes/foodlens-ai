@@ -40,6 +40,8 @@ export default function ScanScreen() {
   const [isCapturePending, setIsCapturePending] = useState(false);
   const [showReview, setShowReview] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [barcodeScanning, setBarcodeScanning] = useState(false);
+  const [barcodeValue, setBarcodeValue] = useState<string | null>(null);
   const cameraRef = useRef<any>(null);
 
   useEffect(() => {
@@ -207,6 +209,21 @@ export default function ScanScreen() {
           ref={cameraRef}
           style={StyleSheet.absoluteFill}
           facing="back"
+          barcodeScannerSettings={{
+            barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'qr'],
+          }}
+          onBarcodeScanned={(data) => {
+            if (!barcodeValue) {
+              setBarcodeValue(data.data);
+              Alert.alert(
+                'Barcode Detected',
+                `Barcode: ${data.data[0]}\n\nThis barcode number can help identify the product. You can still capture package images for full label analysis.`,
+                [
+                  { text: 'OK', style: 'cancel' },
+                ]
+              );
+            }
+          }}
         />
         <View style={styles.cameraOverlay}>
           <View style={styles.frame}>
@@ -232,11 +249,31 @@ export default function ScanScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
+            style={[
+              styles.barcodeToggle,
+              barcodeScanning && styles.barcodeToggleActive,
+            ]}
+            onPress={() => setBarcodeScanning(!barcodeScanning)}
+          >
+            <Text style={styles.barcodeToggleText}>
+              {barcodeScanning ? '⏹ Barcode' : '📱 Barcode'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
             style={[styles.shutter, isCapturePending ? styles.shutterPending : {}]}
             disabled={isCapturePending}
             onPress={handleCapture}
           />
         </View>
+
+        {barcodeValue && (
+          <View style={styles.barcodeBanner}>
+            <Text style={styles.barcodeBannerText}>
+              📦 Barcode: {barcodeValue}
+            </Text>
+          </View>
+        )}
       </View>
 
       {/* Captured images review strip */}
@@ -454,6 +491,44 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '600',
+  },
+  barcodeToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(28, 28, 28, 0.55)',
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  barcodeToggleActive: {
+    backgroundColor: COLORS.primary,
+  },
+  barcodeToggleText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  barcodeBanner: {
+    position: 'absolute',
+    top: 60,
+    left: 0,
+    right: 0,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: COLORS.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  barcodeBannerText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
   },
   buttonDisabled: {
     opacity: 0.5,

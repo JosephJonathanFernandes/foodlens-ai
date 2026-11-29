@@ -14,6 +14,7 @@ import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES, LANGUAGES, DEFAULT_LANGUAGE } from '@/constants/colors';
 import { api } from '@/services/api';
+import { speak, stopSpeaking, getIsSpeaking } from '@/services/speech';
 
 type Tab = 'overview' | 'ingredients' | 'nutrition' | 'allergens' | 'claims' | 'complete';
 
@@ -38,6 +39,7 @@ export default function ReportScreen() {
   const [expandedIngredients, setExpandedIngredients] = useState<Set<string>>(new Set());
   const [explainingEverything, setExplainingEverything] = useState(false);
   const [explainEverythingText, setExplainEverythingText] = useState<string>('');
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   useEffect(() => {
     if (!scanId) {
@@ -116,6 +118,23 @@ export default function ReportScreen() {
       setExplainEverythingText('Unable to generate explanation.');
     } finally {
       setExplainingEverything(false);
+    }
+  };
+
+  const handleSpeakEverything = async () => {
+    if (isSpeaking) {
+      await stopSpeaking();
+      setIsSpeaking(false);
+      return;
+    }
+    if (!explainEverythingText) return;
+    setIsSpeaking(true);
+    try {
+      await speak(explainEverythingText, language);
+    } catch (err: any) {
+      console.error('Speech error:', err);
+    } finally {
+      setIsSpeaking(false);
     }
   };
 
@@ -265,6 +284,19 @@ export default function ReportScreen() {
               <View style={styles.explainCard}>
                 <Text style={styles.explainTitle}>Explain Everything</Text>
                 <Text style={styles.explainText}>{explainEverythingText}</Text>
+                <View style={styles.explainActions}>
+                  <TouchableOpacity
+                    style={[
+                      styles.explainSpeakButton,
+                      isSpeaking && styles.explainSpeakButtonActive,
+                    ]}
+                    onPress={handleSpeakEverything}
+                  >
+                    <Text style={[styles.explainSpeakButtonText, isSpeaking && styles.explainSpeakButtonActiveText]}>
+                      {isSpeaking ? '⏹ Stop' : '🔊 Speak'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
             )}
             {!explainingEverything && (
@@ -724,6 +756,32 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '700',
+  },
+  explainActions: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 10,
+    gap: 10,
+  },
+  explainSpeakButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: SIZES.radiusSm,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  explainSpeakButtonActive: {
+    backgroundColor: COLORS.error,
+  },
+  explainSpeakButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  explainSpeakButtonActiveText: {
+    color: '#FFFFFF',
   },
   nutritionRow: {
     flexDirection: 'row',
