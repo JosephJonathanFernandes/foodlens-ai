@@ -21,6 +21,10 @@ export default function RootLayout() {
       <Stack.Screen name="ocr-results" options={{ headerShown: false }} />
       <Stack.Screen name="history" options={{ headerShown: false }} />
       <Stack.Screen name="compare" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      <Stack.Screen name="profile" options={{ headerShown: false }} />
+      <Stack.Screen name="shopping" options={{ headerShown: false }} />
+      <Stack.Screen name="expiry" options={{ headerShown: false }} />
     </Stack>
   );
 }

@@ -1,20 +1,23 @@
+/**
+ * Product Report Screen - Complete 12-section report with voice explanations
+ */
 import { useEffect, useState } from 'react';
 import {
   StyleSheet,
   Text,
   View,
-  ScrollView,
   TouchableOpacity,
+  ScrollView,
   ActivityIndicator,
   FlatList,
-  SectionList,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { COLORS, SIZES, LANGUAGES, DEFAULT_LANGUAGE } from '@/constants/colors';
+import { COLORS, SIZES, LANGUAGES } from '@/constants/theme';
 import { api } from '@/services/api';
-import { speak, stopSpeaking, getIsSpeaking } from '@/services/speech';
+import { speak, stopSpeaking } from '@/services/speech';
+import { storage } from '@/services/storage';
 
 type Tab = 'overview' | 'ingredients' | 'nutrition' | 'allergens' | 'claims' | 'complete';
 
@@ -31,7 +34,7 @@ export default function ReportScreen() {
   const router = useRouter();
   const params = useLocalSearchParams() as { scan_id?: string };
   const scanId = params?.scan_id ?? '';
-  const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
+  const [language, setLanguage] = useState('en');
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [report, setReport] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -42,6 +45,10 @@ export default function ReportScreen() {
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   useEffect(() => {
+    const storedLang = storage.getItem('foodlens_language');
+    if (storedLang) {
+      setLanguage(storedLang);
+    }
     if (!scanId) {
       setError('No scan ID provided.');
       setLoading(false);
@@ -56,7 +63,6 @@ export default function ReportScreen() {
     try {
       const data = await api.getFullReport(scanId);
       setReport(data);
-      // Translate if not English
       if (language !== 'en') {
         const translated = await api.translateReport(scanId, language);
         setReport(translated);
@@ -70,6 +76,7 @@ export default function ReportScreen() {
 
   const handleLanguageChange = (code: string) => {
     setLanguage(code);
+    storage.setItem('foodlens_language', code);
     if (code !== 'en' && report) {
       api.translateReport(scanId, code)
         .then(setReport)
@@ -92,25 +99,22 @@ export default function ReportScreen() {
     setExplainingEverything(true);
     setExplainEverythingText('');
     try {
-      // The backend explain-everything is built into the report service;
-      // we call translateReport to get the localized summary, then append explain-everything text.
-      // For now, generate from the report data locally.
       const parts: string[] = [];
-      parts.push(`Product: ${report?.product_name || 'Unknown product'}`);
-      parts.push(`Brand: ${report?.brand || 'Not listed'}`);
-      if (report?.summary) parts.push(`\nSummary: ${report.summary}`);
+      parts.push('Product: ' + (report?.product_name || 'Unknown product'));
+      parts.push('Brand: ' + (report?.brand || 'Not listed'));
+      if (report?.summary) parts.push('\nSummary: ' + report.summary);
       const ings = report?.ingredients ?? [];
       if (ings.length) {
-        parts.push(`\nIngredients (${ings.length}):`);
+        parts.push('\nIngredients (' + ings.length + '):');
         ings.forEach((ing: any) => {
           const name = ing.ingredient || ing.raw_name || 'Unknown';
           const simple = ing.simple_name || name;
-          parts.push(`  - ${name} (${simple})`);
+          parts.push('  - ' + name + ' (' + simple + ')');
         });
       }
       const alls = report?.allergens ?? {};
       if (alls && Object.keys(alls).length) {
-        parts.push(`\nAllergens detected: ${Object.keys(alls).join(', ')}`);
+        parts.push('\nAllergens detected: ' + Object.keys(alls).join(', '));
       }
       parts.push('\nThis explanation is based on label text extracted via OCR. No health score is assigned.');
       setExplainEverythingText(parts.join('\n'));
@@ -176,270 +180,267 @@ export default function ReportScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <StatusBar style="auto" />
-      <View style={styles.header}>
-        <Link href="/">
-          <Text style={styles.backText}>← Back to Home</Text>
-        </Link>
-        <View style={styles.titleWrapper}>
-          <Text style={styles.headerTitle}>Product Report</Text>
-          <Text style={styles.headerSub}>Scan ID: {scanId}</Text>
-        </View>
-      </View>
-
-      {/* Language selector */}
-      <View style={styles.languageBar}>
-        <Text style={styles.languageLabel}>Language:</Text>
-        {LANGUAGES.map((lang) => (
-          <TouchableOpacity
-            key={lang.code}
-            style={[
-              styles.languageChip,
-              language === lang.code && styles.languageChipActive,
-            ]}
-            onPress={() => handleLanguageChange(lang.code)}
-          >
-            <Text style={[styles.languageText, language === lang.code && styles.languageTextActive]}>
-              {lang.nativeName}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {/* Product overview card */}
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Product Overview</Text>
-        <View style={styles.fieldRow}>
-          <Text style={styles.fieldLabel}>Product Name</Text>
-          <Text style={styles.fieldValue}>{report?.product_name || 'Not identified'}</Text>
-        </View>
-        <View style={styles.fieldRow}>
-          <Text style={styles.fieldLabel}>Brand</Text>
-          <Text style={styles.fieldValue}>{report?.brand || 'Not identified'}</Text>
-        </View>
-        <View style={styles.fieldRow}>
-          <Text style={styles.fieldLabel}>Status</Text>
-          <Text style={[styles.fieldValue, { color: COLORS.primary, fontWeight: '700' }]}>
-            {report?.status}
-          </Text>
-        </View>
-        <View style={styles.fieldRow}>
-          <Text style={styles.fieldLabel}>Images Captured</Text>
-          <Text style={styles.fieldValue}>{images.length}</Text>
-        </View>
-        <View style={styles.fieldRow}>
-          <Text style={styles.fieldLabel}>Language</Text>
-          <Text style={styles.fieldValue}>
-            {LANGUAGES.find((l) => l.code === language)?.nativeName || language}
-          </Text>
-        </View>
-        {report?.summary && (
-          <View style={styles.fieldRow}>
-            <Text style={styles.fieldLabel}>Summary</Text>
-            <Text style={styles.fieldValue}>{report.summary}</Text>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Link href="/">
+            <Text style={styles.backText}>← Back to Home</Text>
+          </Link>
+          <View style={styles.titleWrapper}>
+            <Text style={styles.headerTitle}>Product Report</Text>
+            <Text style={styles.headerSub}>Scan ID: {scanId}</Text>
           </View>
-        )}
-      </View>
-
-      {/* Warnings */}
-      {report?.warnings?.length && (
-        <View style={styles.warningCard}>
-          {report.warnings.map((w: string, i: number) => (
-            <Text key={i} style={styles.warningText}>
-              • {w}
-            </Text>
-          ))}
         </View>
-      )}
 
-      {/* Tabs */}
-      <View style={styles.tabBar}>
-        {Object.entries(TAB_LABELS).map(([key, label]) => {
-          const t = key as Tab;
-          return (
+        <View style={styles.languageBar}>
+          <Text style={styles.languageLabel}>Language:</Text>
+          {LANGUAGES.map((lang) => (
             <TouchableOpacity
-              key={key}
+              key={lang.code}
               style={[
-                styles.tab,
-                activeTab === t && styles.tabActive,
+                styles.languageChip,
+                language === lang.code && styles.languageChipActive,
               ]}
-              onPress={() => setActiveTab(t)}
+              onPress={() => handleLanguageChange(lang.code)}
             >
-              <Text style={[styles.tabText, activeTab === t && styles.tabTextActive]}>
-                {label}
+              <Text style={[styles.languageText, language === lang.code && styles.languageTextActive]}>
+                {lang.nativeName}
               </Text>
             </TouchableOpacity>
-          );
-        })}
-      </View>
+          ))}
+        </View>
 
-      {/* Tab content */}
-      <View style={styles.tabContent}>
-        {activeTab === 'overview' && (
-          <>
-            <Text style={styles.sectionTitle}>Product Summary</Text>
-            <Text style={styles.bodyText}>
-              {report?.summary || 'No summary available.'}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Product Overview</Text>
+          <View style={styles.fieldRow}>
+            <Text style={styles.fieldLabel}>Product Name</Text>
+            <Text style={styles.fieldValue}>{report?.product_name || 'Not identified'}</Text>
+          </View>
+          <View style={styles.fieldRow}>
+            <Text style={styles.fieldLabel}>Brand</Text>
+            <Text style={styles.fieldValue}>{report?.brand || 'Not identified'}</Text>
+          </View>
+          <View style={styles.fieldRow}>
+            <Text style={styles.fieldLabel}>Status</Text>
+            <Text style={[styles.fieldValue, { color: COLORS.primary, fontWeight: '700' }]}>
+              {report?.status}
             </Text>
-            {explainingEverything && (
-              <View style={styles.explainCard}>
-                <Text style={styles.explainTitle}>Explain Everything</Text>
-                <Text style={styles.explainText}>{explainEverythingText}</Text>
-                <View style={styles.explainActions}>
-                  <TouchableOpacity
-                    style={[
-                      styles.explainSpeakButton,
-                      isSpeaking && styles.explainSpeakButtonActive,
-                    ]}
-                    onPress={handleSpeakEverything}
-                  >
-                    <Text style={[styles.explainSpeakButtonText, isSpeaking && styles.explainSpeakButtonActiveText]}>
-                      {isSpeaking ? '⏹ Stop' : '🔊 Speak'}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            )}
-            {!explainingEverything && (
-              <TouchableOpacity style={styles.explainButton} onPress={handleExplainEverything}>
-                <Text style={styles.explainButtonText}>
-                  {explainingEverything ? 'Generating…' : 'Explain everything'}
+          </View>
+          <View style={styles.fieldRow}>
+            <Text style={styles.fieldLabel}>Images Captured</Text>
+            <Text style={styles.fieldValue}>{images.length}</Text>
+          </View>
+          <View style={styles.fieldRow}>
+            <Text style={styles.fieldLabel}>Language</Text>
+            <Text style={styles.fieldValue}>
+              {LANGUAGES.find((l) => l.code === language)?.nativeName || language}
+            </Text>
+          </View>
+          {report?.summary && (
+            <View style={styles.fieldRow}>
+              <Text style={styles.fieldLabel}>Summary</Text>
+              <Text style={styles.fieldValue}>{report.summary}</Text>
+            </View>
+          )}
+        </View>
+
+        {report?.warnings?.length && (
+          <View style={styles.warningCard}>
+            {report.warnings.map((w: string, i: number) => (
+              <Text key={i} style={styles.warningText}>
+                • {w}
+              </Text>
+            ))}
+          </View>
+        )}
+
+        <View style={styles.tabBar}>
+          {Object.entries(TAB_LABELS).map(([key, label]) => {
+            const t = key as Tab;
+            return (
+              <TouchableOpacity
+                key={key}
+                style={[
+                  styles.tab,
+                  activeTab === t && styles.tabActive,
+                ]}
+                onPress={() => setActiveTab(t)}
+              >
+                <Text style={[styles.tabText, activeTab === t && styles.tabTextActive]}>
+                  {label}
                 </Text>
               </TouchableOpacity>
-            )}
-          </>
-        )}
+            );
+          })}
+        </View>
 
-        {activeTab === 'ingredients' && (
-          <>
-            <Text style={styles.sectionTitle}>
-              Ingredients ({ingredients.length})
-            </Text>
-            {ingredients.length === 0 ? (
-              <Text style={styles.emptyText}>No ingredients extracted from this label.</Text>
-            ) : (
-              <FlatList
-                data={ingredients}
-                keyExtractor={(item, index) => String(index)}
-                renderItem={({ item }: { item: any }) => (
-                  <IngredientCard item={item} expanded={expandedIngredients.has(String(item.raw_name))} onToggle={toggleIngredient} />
-                )}
-                contentContainerStyle={{ paddingBottom: SIZES.spacingLg }}
-              />
-            )}
-          </>
-        )}
-
-        {activeTab === 'nutrition' && (
-          <>
-            <Text style={styles.sectionTitle}>Nutrition Breakdown</Text>
-            {nutrition.length === 0 ? (
-              <Text style={styles.emptyText}>No nutrition values extracted from this label.</Text>
-            ) : (
-              <FlatList
-                data={nutrition}
-                keyExtractor={(item) => item.nutrient}
-                renderItem={({ item }: { item: any }) => (
-                  <View style={styles.nutritionRow}>
-                    <Text style={styles.nutritionLabel}>{item.nutrient}</Text>
-                    <View style={styles.nutritionValueWrapper}>
-                      <Text style={styles.nutritionValue}>{item.value}</Text>
-                      <Text style={styles.nutritionUnit}>{item.unit || ''}</Text>
-                      <Text style={styles.nutritionBasis}>[{item.basis || ''}]</Text>
-                    </View>
-                  </View>
-                )}
-                contentContainerStyle={{ paddingBottom: SIZES.spacingLg }}
-              />
-            )}
-          </>
-        )}
-
-        {activeTab === 'allergens' && (
-          <>
-            <Text style={styles.sectionTitle}>Allergen Information</Text>
-            {allergens.length === 0 ? (
-              <Text style={styles.emptyText}>
-                No allergens detected in extracted text. This does not guarantee the product is allergen-free.
-              </Text>
-            ) : (
-              <FlatList
-                data={allergens}
-                keyExtractor={(item) => item.allergen}
-                renderItem={({ item }: { item: any }) => (
-                  <View style={styles.allergenRow}>
-                    <Text style={styles.allergenName}>{item.allergen}</Text>
-                    <Text style={[
-                      styles.allergenType,
-                      item.warning_type === 'declared' && styles.allergenDeclared,
-                      item.warning_type === 'may_contain' && styles.allergenMayContain,
-                      item.warning_type === 'cross_contamination' && styles.allergenCross,
-                    ]}>
-                      {item.warning_type}
-                    </Text>
-                  </View>
-                )}
-                contentContainerStyle={{ paddingBottom: SIZES.spacingLg }}
-              />
-            )}
-            <Text style={styles.noteText}>
-              This does not guarantee the product is allergen-free. Always check the full packaging.
-            </Text>
-          </>
-        )}
-
-        {activeTab === 'claims' && (
-          <>
-            <Text style={styles.sectionTitle}>Marketing Claims Analysis</Text>
-            {claims.length === 0 ? (
-              <Text style={styles.emptyText}>No marketing claims detected on this label.</Text>
-            ) : (
-              <FlatList
-                data={claims}
-                keyExtractor={(item) => item.claim}
-                renderItem={({ item }: { item: any }) => (
-                  <View style={styles.claimCard}>
-                    <Text style={styles.claimName}>{item.claim.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())}</Text>
-                    <Text style={styles.claimMeaning}>{item.meaning}</Text>
-                    <Text style={styles.claimCaveat}>{item.caveat}</Text>
-                    <Text style={styles.claimVerified}>
-                      Independently verified: {item.verified ? 'Yes' : 'No'}
-                    </Text>
-                  </View>
-                )}
-                contentContainerStyle={{ paddingBottom: SIZES.spacingLg }}
-              />
-            )}
-          </>
-        )}
-
-        {activeTab === 'complete' && (
-          <>
-            <Text style={styles.sectionTitle}>Complete Label Data</Text>
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Raw OCR Text</Text>
+        <View style={styles.tabContent}>
+          {activeTab === 'overview' && (
+            <View>
+              <Text style={styles.sectionTitle}>Product Summary</Text>
               <Text style={styles.bodyText}>
-                {report?.images?.length ? `OCR performed on ${report.images.length} image(s). Per-image confidence available in OCR Results.` : 'No OCR data.'}
+                {report?.summary || 'No summary available.'}
+              </Text>
+              {explainingEverything && (
+                <View style={styles.explainCard}>
+                  <Text style={styles.explainTitle}>Explain Everything</Text>
+                  <Text style={styles.explainText}>{explainEverythingText}</Text>
+                  <View style={styles.explainActions}>
+                    <TouchableOpacity
+                      style={[
+                        styles.explainSpeakButton,
+                        isSpeaking && styles.explainSpeakButtonActive,
+                      ]}
+                      onPress={handleSpeakEverything}
+                    >
+                      <Text style={[styles.explainSpeakButtonText, isSpeaking && styles.explainSpeakButtonActiveText]}>
+                        {isSpeaking ? '⏹ Stop' : '🔊 Speak'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
+              {!explainingEverything && (
+                <TouchableOpacity style={styles.explainButton} onPress={handleExplainEverything}>
+                  <Text style={styles.explainButtonText}>
+                    {explainingEverything ? 'Generating…' : 'Explain everything'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+
+          {activeTab === 'ingredients' && (
+            <View>
+              <Text style={styles.sectionTitle}>
+                Ingredients ({ingredients.length})
+              </Text>
+              {ingredients.length === 0 ? (
+                <Text style={styles.emptyText}>No ingredients extracted from this label.</Text>
+              ) : (
+                <FlatList
+                  data={ingredients}
+                  keyExtractor={(item, index) => String(index)}
+                  renderItem={({ item }: { item: any }) => (
+                    <IngredientCard item={item} expanded={expandedIngredients.has(String(item.raw_name))} onToggle={toggleIngredient} />
+                  )}
+                  contentContainerStyle={{ paddingBottom: SIZES.spacingLg }}
+                />
+              )}
+            </View>
+          )}
+
+          {activeTab === 'nutrition' && (
+            <View>
+              <Text style={styles.sectionTitle}>Nutrition Breakdown</Text>
+              {nutrition.length === 0 ? (
+                <Text style={styles.emptyText}>No nutrition values extracted from this label.</Text>
+              ) : (
+                <FlatList
+                  data={nutrition}
+                  keyExtractor={(item) => item.nutrient}
+                  renderItem={({ item }: { item: any }) => (
+                    <View style={styles.nutritionRow}>
+                      <Text style={styles.nutritionLabel}>{item.nutrient}</Text>
+                      <View style={styles.nutritionValueWrapper}>
+                        <Text style={styles.nutritionValue}>{item.value}</Text>
+                        <Text style={styles.nutritionUnit}>{item.unit || ''}</Text>
+                        <Text style={styles.nutritionBasis}>[{item.basis || ''}]</Text>
+                      </View>
+                    </View>
+                  )}
+                  contentContainerStyle={{ paddingBottom: SIZES.spacingLg }}
+                />
+              )}
+            </View>
+          )}
+
+          {activeTab === 'allergens' && (
+            <View>
+              <Text style={styles.sectionTitle}>Allergen Information</Text>
+              {allergens.length === 0 ? (
+                <Text style={styles.emptyText}>
+                  No allergens detected in extracted text. This does not guarantee the product is allergen-free.
+                </Text>
+              ) : (
+                <FlatList
+                  data={allergens}
+                  keyExtractor={(item) => item.allergen}
+                  renderItem={({ item }: { item: any }) => (
+                    <View style={styles.allergenRow}>
+                      <Text style={styles.allergenName}>{item.allergen}</Text>
+                      <Text style={[
+                        styles.allergenType,
+                        item.warning_type === 'declared' && styles.allergenDeclared,
+                        item.warning_type === 'may_contain' && styles.allergenMayContain,
+                        item.warning_type === 'cross_contamination' && styles.allergenCross,
+                      ]}>
+                        {item.warning_type}
+                      </Text>
+                    </View>
+                  )}
+                  contentContainerStyle={{ paddingBottom: SIZES.spacingLg }}
+                />
+              )}
+              <Text style={styles.noteText}>
+                This does not guarantee the product is allergen-free. Always check the full packaging.
               </Text>
             </View>
-            <View style={styles.fieldRow}>
-              <Text style={styles.fieldLabel}>Total Ingredients</Text>
-              <Text style={styles.fieldValue}>{ingredients.length}</Text>
+          )}
+
+          {activeTab === 'claims' && (
+            <View>
+              <Text style={styles.sectionTitle}>Marketing Claims Analysis</Text>
+              {claims.length === 0 ? (
+                <Text style={styles.emptyText}>No marketing claims detected on this label.</Text>
+              ) : (
+                <FlatList
+                  data={claims}
+                  keyExtractor={(item) => item.claim}
+                  renderItem={({ item }: { item: any }) => (
+                    <View style={styles.claimCard}>
+                      <Text style={styles.claimName}>{item.claim.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())}</Text>
+                      <Text style={styles.claimMeaning}>{item.meaning}</Text>
+                      <Text style={styles.claimCaveat}>{item.caveat}</Text>
+                      <Text style={styles.claimVerified}>
+                        Independently verified: {item.verified ? 'Yes' : 'No'}
+                      </Text>
+                    </View>
+                  )}
+                  contentContainerStyle={{ paddingBottom: SIZES.spacingLg }}
+                />
+              )}
             </View>
-            <View style={styles.fieldRow}>
-              <Text style={styles.fieldLabel}>Nutrition Values</Text>
-              <Text style={styles.fieldValue}>{nutrition.length}</Text>
+          )}
+
+          {activeTab === 'complete' && (
+            <View>
+              <Text style={styles.sectionTitle}>Complete Label Data</Text>
+              <View style={styles.card}>
+                <Text style={styles.cardTitle}>Raw OCR Text</Text>
+                <Text style={styles.bodyText}>
+                  {report?.images?.length ? 'OCR performed on ' + report.images.length + ' image(s). Per-image confidence available in OCR Results.' : 'No OCR data.'}
+                </Text>
+              </View>
+              <View style={styles.fieldRow}>
+                <Text style={styles.fieldLabel}>Total Ingredients</Text>
+                <Text style={styles.fieldValue}>{ingredients.length}</Text>
+              </View>
+              <View style={styles.fieldRow}>
+                <Text style={styles.fieldLabel}>Nutrition Values</Text>
+                <Text style={styles.fieldValue}>{nutrition.length}</Text>
+              </View>
+              <View style={styles.fieldRow}>
+                <Text style={styles.fieldLabel}>Allergens</Text>
+                <Text style={styles.fieldValue}>{allergens.length}</Text>
+              </View>
+              <View style={styles.fieldRow}>
+                <Text style={styles.fieldLabel}>Marketing Claims</Text>
+                <Text style={styles.fieldValue}>{claims.length}</Text>
+              </View>
             </View>
-            <View style={styles.fieldRow}>
-              <Text style={styles.fieldLabel}>Allergens</Text>
-              <Text style={styles.fieldValue}>{allergens.length}</Text>
-            </View>
-            <View style={styles.fieldRow}>
-              <Text style={styles.fieldLabel}>Marketing Claims</Text>
-              <Text style={styles.fieldValue}>{claims.length}</Text>
-            </View>
-          </>
-        )}
-      </View>
+          )}
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -561,6 +562,10 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
   },
+  scrollContent: {
+    paddingHorizontal: SIZES.spacing,
+    paddingBottom: SIZES.spacingLg,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -615,7 +620,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   languageText: {
-    fontSize: 12.5,
+    fontSize: 13,
     color: COLORS.onSurfaceVariant,
     fontWeight: '600',
   },
@@ -661,7 +666,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   warningCard: {
-    backgroundColor: COLORS.warningContainer,
+    backgroundColor: COLORS.warningLight,
     borderLeftWidth: 4,
     borderLeftColor: COLORS.warning,
     borderRadius: SIZES.radiusSm,
@@ -786,28 +791,30 @@ const styles = StyleSheet.create({
   nutritionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.outlineVariant,
     paddingHorizontal: -4,
   },
   nutritionLabel: {
-    fontSize: 13.5,
+    fontSize: 13,
     color: COLORS.onSurfaceVariant,
     fontWeight: '600',
+    width: 130,
   },
   nutritionValueWrapper: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+    gap: 12,
+    flex: 1,
   },
   nutritionValue: {
-    fontSize: 13.5,
+    fontSize: 14,
     color: COLORS.onSurface,
     fontWeight: '700',
   },
   nutritionUnit: {
-    fontSize: 12,
+    fontSize: 11,
     color: COLORS.onSurfaceVariant,
   },
   nutritionBasis: {
@@ -836,15 +843,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   allergenDeclared: {
-    backgroundColor: COLORS.errorContainer,
+    backgroundColor: COLORS.errorLight,
     color: COLORS.error,
   },
   allergenMayContain: {
-    backgroundColor: COLORS.warningContainer,
+    backgroundColor: COLORS.warningLight,
     color: COLORS.warning,
   },
   allergenCross: {
-    backgroundColor: COLORS.errorContainer,
+    backgroundColor: COLORS.errorLight,
     color: COLORS.error,
   },
   claimCard: {
@@ -931,7 +938,7 @@ const styles = StyleSheet.create({
     color: COLORS.onSurfaceVariant,
   },
   ingredientChipAdditive: {
-    backgroundColor: COLORS.warningContainer,
+    backgroundColor: COLORS.warningLight,
     color: COLORS.warning,
   },
   ingredientConfidence: {
@@ -964,7 +971,7 @@ const styles = StyleSheet.create({
   explainFieldUncertain: {
     marginTop: 8,
     padding: 8,
-    backgroundColor: COLORS.warningContainer,
+    backgroundColor: COLORS.warningLight,
     borderRadius: SIZES.radiusSm,
   },
 });

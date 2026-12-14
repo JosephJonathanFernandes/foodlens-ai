@@ -1,5 +1,5 @@
 import { Alert } from 'react-native';
-import { COLORS, API_BASE_URL } from '@/constants/colors';
+import { COLORS, API_BASE_URL } from '@/constants/theme';
 
 const API = API_BASE_URL;
 
@@ -34,7 +34,7 @@ async function request(path: string, options: RequestInit = {}): Promise<any> {
 export const api = {
   health: () => request('/api/health'),
 
-  uploadScan: async (files: { uri: string; name: string; type: string }[]) => {
+  uploadScan: async (files: { uri: string; name: string; type: string }[], userId?: string) => {
     const form = new FormData();
     for (const file of files) {
       form.append('files', {
@@ -43,17 +43,20 @@ export const api = {
         type: file.type,
       } as any);
     }
+    if (userId) {
+      form.append('user_id', userId);
+    }
     return request('/api/scan/upload', {
       method: 'POST',
       body: form,
-      headers: {}, // let fetch set multipart boundary
+      headers: {},
     });
   },
 
-  processScan: async (scanId: string, language: string) => {
+  processScan: async (scanId: string, language: string, userId?: string) => {
     return request('/api/scan/process', {
       method: 'POST',
-      body: JSON.stringify({ scan_id: scanId, language }),
+      body: JSON.stringify({ scan_id: scanId, language, user_id: userId }),
     });
   },
 
@@ -71,6 +74,138 @@ export const api = {
   getHistory: () => request('/api/scan/history'),
 
   deleteScan: (scanId: string) => request(`/api/scan/${scanId}`, { method: 'DELETE' }),
+
+  createUser: (data: { id: string; email?: string; name?: string; language?: string }) => {
+    return request('/api/user/users', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getUser: (userId: string) => request(`/api/user/users/${userId}`),
+
+  updateUser: (userId: string, data: { id: string; email?: string; name?: string; language?: string }) => {
+    return request(`/api/user/users/${userId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteUser: (userId: string) => request(`/api/user/users/${userId}`, { method: 'DELETE' }),
+
+  getDietaryProfile: (userId: string) => request(`/api/user/users/${userId}/dietary`),
+
+  updateDietaryProfile: async (userId: string, data: any) => {
+    return request(`/api/user/users/${userId}/dietary`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getUserScans: (userId: string) => request(`/api/user/users/${userId}/scans`),
+
+  getProduct: (productId: string) => request(`/api/product/products/${productId}`),
+
+  getProductByBarcode: (barcode: string) => request(`/api/product/products/barcode/${barcode}`),
+
+  searchProducts: (q: string, limit = 10) => {
+    return request(`/api/product/products/search?q=${encodeURIComponent(q)}&limit=${limit}`);
+  },
+
+  suggestSubstitutions: async (productId: string, userId?: string) => {
+    const url = userId
+      ? `/api/product/products/${productId}/suggest-substitutions?user_id=${encodeURIComponent(userId)}`
+      : `/api/product/products/${productId}/suggest-substitutions`;
+    return request(url);
+  },
+
+  addShoppingItem: async (data: {
+    user_id: string;
+    product_name: string;
+    brand?: string;
+    quantity?: number;
+    unit?: string;
+    purchased?: boolean;
+    priority?: string;
+    notes?: string;
+  }) => {
+    return request('/api/shopping', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getShoppingItems: (userId: string, purchasedOnly?: boolean) => {
+    const url = purchasedOnly !== undefined
+      ? `/api/shopping?user_id=${encodeURIComponent(userId)}&purchased_only=${purchasedOnly}`
+      : `/api/shopping?user_id=${encodeURIComponent(userId)}`;
+    return request(url);
+  },
+
+  updateShoppingItem: (itemId: string, data: any) => {
+    return request(`/api/shopping/${itemId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteShoppingItem: (itemId: string) => request(`/api/shopping/${itemId}`, { method: 'DELETE' }),
+
+  toggleShoppingItem: (itemId: string) => {
+    return request(`/api/shopping/${itemId}/toggle`, { method: 'POST' });
+  },
+
+  addShoppingFromScan: async (userId: string, scanId: string) => {
+    return request(`/api/shopping/from-scan?user_id=${encodeURIComponent(userId)}&scan_id=${encodeURIComponent(scanId)}`, {
+      method: 'POST',
+    });
+  },
+
+  addExpiryItem: async (data: {
+    user_id: string;
+    product_name: string;
+    brand?: string;
+    expiry_date: string;
+    notified?: boolean;
+    scan_id?: string;
+  }) => {
+    return request('/api/expiry', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getExpiryItems: (userId: string, includeExpired = true) => {
+    return request(`/api/expiry?user_id=${encodeURIComponent(userId)}&include_expired=${includeExpired}`);
+  },
+
+  updateExpiryItem: (itemId: string, data: any) => {
+    return request(`/api/expiry/${itemId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  deleteExpiryItem: (itemId: string) => request(`/api/expiry/${itemId}`, { method: 'DELETE' }),
+
+  getExpiringSoon: (userId: string, days = 3) => {
+    return request(`/api/expiry/expiring-soon?user_id=${encodeURIComponent(userId)}&days=${days}`);
+  },
+
+  addExpiryFromScan: async (userId: string, scanId: string, expiryDate: string) => {
+    return request(`/api/expiry/from-scan?user_id=${encodeURIComponent(userId)}&scan_id=${encodeURIComponent(scanId)}&expiry_date=${encodeURIComponent(expiryDate)}`, {
+      method: 'POST',
+    });
+  },
+
+  getPersonalizedReport: (scanId: string, userId?: string) => {
+    const url = userId
+      ? `/api/personalization/scans/${scanId}/personalized?user_id=${encodeURIComponent(userId)}`
+      : `/api/personalization/scans/${scanId}/personalized`;
+    return request(url);
+  },
+
+  getUserDietaryProfile: (userId: string) => request(`/api/personalization/users/${userId}/dietary`),
 
   translate: async (text: string, targetLanguage: string, sourceLanguage = 'en') => {
     return request('/api/translate', {

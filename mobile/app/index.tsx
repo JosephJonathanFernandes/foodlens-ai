@@ -1,101 +1,137 @@
-import { useState } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView, FlatList, Alert } from 'react-native';
+/**
+ * Home Screen - FoodLens AI
+ * Premium consumer dashboard
+ */
+import { useEffect, useState } from 'react';
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  ScrollView,
+  Alert,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
-import { COLORS, SIZES, LANGUAGES, DEFAULT_LANGUAGE } from '@/constants/colors';
-import type { ScanImage } from '@/types';
+import { COLORS, SIZES, LANGUAGES } from '@/constants/theme';
+import { api } from '@/services/api';
+import { storage } from '@/services/storage';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const [language, setLanguage] = useState(DEFAULT_LANGUAGE);
-  const [recentScans, setRecentScans] = useState<ScanImage[]>([]);
+  const [language, setLanguage] = useState('en');
+  const [userId, setUserId] = useState<string | null>(null);
+  const [recentScans, setRecentScans] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const stored = storage.getItem('foodlens_user_id');
+    if (stored) {
+      setUserId(stored);
+    }
+    const storedLang = storage.getItem('foodlens_language');
+    if (storedLang) {
+      setLanguage(storedLang);
+    }
+    loadRecentScans();
+  }, []);
+
+  const loadRecentScans = async () => {
+    if (!userId) return;
+    setLoading(true);
+    try {
+      const scans = await api.getShoppingItems(userId);
+      setRecentScans(scans || []);
+    } catch (e) {
+      setRecentScans([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleScan = () => {
     router.push('/scan');
   };
 
   const handleUpload = async () => {
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (permission.granted !== true) {
-      Alert.alert('Camera permission', 'Camera permission is required to upload images.');
+    if (!userId) {
+      Alert.alert('Profile', 'Please complete onboarding first.');
+      router.push('/onboarding');
       return;
     }
-
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsMultipleSelection: true,
-      selectionLimit: 6,
-      quality: 0.8,
-    });
-
-    if (!result.canceled && result.assets) {
-      const images: ScanImage[] = result.assets.map(
-        (asset: ImagePicker.ImagePickerAsset) => ({
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          uri: asset.uri,
-          type: 'other',
-          width: asset.width,
-          height: asset.height,
-        })
-      );
-      setRecentScans((prev) => [...images, ...prev]);
-      router.push('/review');
-    }
+    router.push('/review');
   };
 
   const handleLanguageChange = (code: string) => {
     setLanguage(code);
+    storage.setItem('foodlens_language', code);
   };
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <StatusBar style="auto" />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Branding */}
         <View style={styles.header}>
-          <View style={styles.brandLogo}>
+          <View style={styles.brandBox}>
             <Text style={styles.brandMark}>FL</Text>
           </View>
+          <View style={styles.headerActions}>
+            <TouchableOpacity style={styles.profileButton} onPress={() => router.push('/profile')}>
+              <Text style={styles.profileIcon}>👤</Text>
+            </TouchableOpacity>
+          </View>
           <Text style={styles.appName}>FoodLens AI</Text>
-          <Text style={styles.tagline}>Intelligent Food Label Scanner &amp; Simplifier</Text>
+          <Text style={styles.tagline}>Intelligent Food Label Scanner & Simplifier</Text>
         </View>
 
-        {/* Short explanation */}
         <View style={styles.explanationCard}>
           <Text style={styles.explanationTitle}>Understand everything on your food package</Text>
           <Text style={styles.explanationText}>
             Scan the front, back, sides, and close-ups of any food label. FoodLens AI reads the
             ingredients, nutrition facts, allergens, and marketing claims — then explains them in
-            simple language, translated into your preferred Indian language.
+            simple language, translated into your preferred language.
           </Text>
         </View>
 
-        {/* Primary actions */}
-        <View style={styles.actions}>
-          <TouchableOpacity style={styles.primaryButton} onPress={handleScan}>
-            <View style={styles.buttonIcon}>📷</View>
-            <Text style={styles.buttonTitle}>Scan Food Label</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.secondaryButton} onPress={handleUpload}>
-            <View style={styles.buttonIcon}>🖼️</View>
-            <Text style={styles.buttonTitle}>Upload Package Image</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.secondaryButton} onPress={() => router.push('/history')}>
-            <View style={styles.buttonIcon}>📜</View>
-            <Text style={styles.buttonTitle}>Scan History</Text>
-          </TouchableOpacity>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Quick Actions</Text>
+          <View style={styles.actionsGrid}>
+            <TouchableOpacity style={styles.actionCard} onPress={handleScan}>
+              <View style={styles.actionIcon}>📷</View>
+              <Text style={styles.actionLabel}>Scan Label</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.actionCard} onPress={handleUpload}>
+              <View style={styles.actionIcon}>🖼️</View>
+              <Text style={styles.actionLabel}>Upload Image</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/history')}>
+              <View style={styles.actionIcon}>📜</View>
+              <Text style={styles.actionLabel}>History</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/shopping')}>
+              <View style={styles.actionIcon}>🛒</View>
+              <Text style={styles.actionLabel}>Shopping List</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/expiry')}>
+              <View style={styles.actionIcon}>⏰</View>
+              <Text style={styles.actionLabel}>Expiry Tracker</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
-        {/* Language selector */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Language</Text>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Language</Text>
+          </View>
           <View style={styles.languageRow}>
             {LANGUAGES.map((lang) => (
               <TouchableOpacity
                 key={lang.code}
-                style={[styles.languageChip, language === lang.code && styles.languageChipActive]}
+                style={[
+                  styles.languageChip,
+                  language === lang.code && styles.languageChipActive,
+                ]}
                 onPress={() => handleLanguageChange(lang.code)}
               >
                 <Text style={[styles.languageText, language === lang.code && styles.languageTextActive]}>
@@ -104,40 +140,63 @@ export default function HomeScreen() {
               </TouchableOpacity>
             ))}
           </View>
-          <Text style={styles.languageNote}>
-            Translations applied to explanations. Original ingredient names and values are preserved.
-          </Text>
         </View>
 
-        {/* Recent scans */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Recent Scans</Text>
+            <TouchableOpacity style={styles.viewAll} onPress={() => router.push('/history')}>
+              <Text style={styles.viewAllText}>View all →</Text>
+            </TouchableOpacity>
           </View>
-          {recentScans.length === 0 ? (
+          {loading ? (
+            <View style={styles.loadingState}>
+              <Text style={styles.loadingText}>Loading scans...</Text>
+            </View>
+          ) : recentScans.length === 0 ? (
             <View style={styles.emptyState}>
-              <Text style={styles.emptyText}>No recent scans yet.</Text>
-              <Text style={styles.emptySubtext}>Scan a food package to get started.</Text>
+              <Text style={styles.emptyTitle}>No scans yet</Text>
+              <Text style={styles.emptySubtitle}>Scan a food package to get started.</Text>
             </View>
           ) : (
-            <FlatList
-              data={recentScans}
-              keyExtractor={(item) => item.id}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.recentList}
-              renderItem={({ item }) => (
-                <TouchableOpacity style={styles.recentCard} onPress={handleScan}>
-                  <View style={styles.recentPlaceholder} />
-                  <View style={styles.recentOverlay}>
-                    <Text style={styles.recentLabel}>{item.type}</Text>
+            <View style={styles.recentList}>
+              {recentScans.slice(0, 4).map((scan: any) => (
+                <TouchableOpacity
+                  key={scan.id}
+                  style={styles.recentCard}
+                  onPress={() => router.push(`/report?scan_id=${scan.id}`)}
+                >
+                  <View style={styles.recentImagePlaceholder} />
+                  <View style={styles.recentInfo}>
+                    <Text style={styles.recentName}>{scan.product_name || 'Unnamed Product'}</Text>
+                    <Text style={styles.recentBrand}>{scan.brand || 'Unknown Brand'}</Text>
+                    <Text style={styles.recentStatus}>{scan.status}</Text>
                   </View>
                 </TouchableOpacity>
-              )}
-            />
+              ))}
+            </View>
           )}
         </View>
       </ScrollView>
+
+      <View style={styles.bottomNav}>
+        <TouchableOpacity style={styles.navItem} onPress={() => {}}>
+          <Text style={[styles.navIcon, styles.navActive]}>🏠</Text>
+          <Text style={[styles.navLabel, styles.navActive]}>Home</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.navItem} onPress={() => router.push('/history')}>
+          <Text style={styles.navIcon}>📜</Text>
+          <Text style={styles.navLabel}>History</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.navItem} onPress={() => router.push('/shopping')}>
+          <Text style={styles.navIcon}>🛒</Text>
+          <Text style={styles.navLabel}>Shop</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.navItem} onPress={() => router.push('/profile')}>
+          <Text style={styles.navIcon}>👤</Text>
+          <Text style={styles.navLabel}>Profile</Text>
+        </TouchableOpacity>
+      </View>
     </SafeAreaView>
   );
 }
@@ -149,35 +208,47 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: SIZES.spacing,
-    paddingBottom: SIZES.spacingLg,
-    gap: SIZES.spacing,
+    paddingBottom: SIZES.spacingXl,
+    gap: SIZES.spacingLg,
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: SIZES.spacing,
-    marginBottom: SIZES.spacingLg,
+    paddingHorizontal: SIZES.spacing,
+    paddingTop: 8,
+    marginBottom: 16,
   },
-  brandLogo: {
-    width: 56,
-    height: 56,
-    borderRadius: SIZES.radiusLg,
+  brandBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SIZES.spacingSm,
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 4,
   },
   brandMark: {
     color: '#FFFFFF',
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: '800',
   },
+  headerActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  profileButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.surfaceVariant,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileIcon: {
+    fontSize: 20,
+  },
   appName: {
-    fontSize: 30,
+    fontSize: 26,
     fontWeight: '800',
     color: COLORS.onSurface,
     marginBottom: 4,
@@ -190,73 +261,34 @@ const styles = StyleSheet.create({
   },
   explanationCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: SIZES.radius,
+    borderRadius: SIZES.radiusLg,
     padding: SIZES.spacing,
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
     borderWidth: 1,
     borderColor: COLORS.outlineVariant,
+    shadowColor: COLORS.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+    marginBottom: SIZES.spacingLg,
   },
   explanationTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '800',
     color: COLORS.onSurface,
     marginBottom: SIZES.spacingSm,
   },
   explanationText: {
-    fontSize: 13.5,
+    fontSize: 14,
     color: COLORS.onSurfaceVariant,
-    lineHeight: 20,
-  },
-  actions: {
-    gap: SIZES.spacingSm,
-  },
-  primaryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    borderRadius: SIZES.radius,
-    paddingVertical: 16,
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  secondaryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: SIZES.radius,
-    paddingVertical: 16,
-    borderWidth: 1.5,
-    borderColor: COLORS.outline,
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  buttonIcon: {
-    fontSize: 22,
-    marginRight: 10,
-  },
-  buttonTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    lineHeight: 22,
   },
   section: {
-    marginTop: SIZES.spacing,
+    marginBottom: SIZES.spacingLg,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '800',
     color: COLORS.onSurface,
     marginBottom: SIZES.spacingSm,
   },
@@ -266,11 +298,44 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: SIZES.spacingSm,
   },
-  languageRow: {
+  viewAll: {
+    paddingVertical: 4,
+  },
+  viewAllText: {
+    fontSize: 14,
+    color: COLORS.primary,
+    fontWeight: '700',
+  },
+  actionsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 12,
+    marginBottom: SIZES.spacingLg,
+  },
+  actionCard: {
+    width: '48%',
+    backgroundColor: COLORS.surface,
+    borderRadius: SIZES.radiusLg,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    paddingVertical: 16,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    shadowColor: COLORS.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  actionIcon: {
+    fontSize: 28,
     marginBottom: 8,
+  },
+  actionLabel: {
+    fontSize: 13,
+    color: COLORS.onSurface,
+    fontWeight: '700',
+    textAlign: 'center',
   },
   languageChip: {
     flexDirection: 'row',
@@ -294,59 +359,102 @@ const styles = StyleSheet.create({
   languageTextActive: {
     color: COLORS.primaryDark,
   },
-  languageNote: {
-    fontSize: 11.5,
+  languageRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: SIZES.spacingLg,
+  },
+  recentList: {
+    gap: 12,
+  },
+  recentCard: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surface,
+    borderRadius: SIZES.radiusLg,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    padding: SIZES.spacingSm,
+    marginBottom: 10,
+    shadowColor: COLORS.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  recentImagePlaceholder: {
+    width: 72,
+    height: 72,
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceVariant,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: SIZES.spacingSm,
+  },
+  recentInfo: {
+    flex: 1,
+  },
+  recentName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.onSurface,
+  },
+  recentBrand: {
+    fontSize: 13,
     color: COLORS.onSurfaceVariant,
-    fontStyle: 'italic',
-    marginTop: 4,
+  },
+  recentStatus: {
+    fontSize: 12,
+    color: COLORS.primary,
+    fontWeight: '700',
   },
   emptyState: {
     alignItems: 'center',
-    paddingVertical: 24,
+    paddingVertical: 40,
     backgroundColor: COLORS.surfaceVariant,
-    borderRadius: SIZES.radius,
+    borderRadius: SIZES.radiusLg,
   },
-  emptyText: {
-    fontSize: 14,
-    fontWeight: '600',
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: '800',
     color: COLORS.onSurface,
+    marginBottom: 8,
   },
-  emptySubtext: {
-    fontSize: 12.5,
+  emptySubtitle: {
+    fontSize: 14,
     color: COLORS.onSurfaceVariant,
-    marginTop: 4,
   },
-  recentList: {
-    gap: 10,
-    paddingRight: 4,
+  loadingState: {
+    alignItems: 'center',
+    paddingVertical: 40,
   },
-  recentCard: {
-    width: 110,
-    height: 110,
-    borderRadius: SIZES.radius,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: COLORS.outlineVariant,
-    position: 'relative',
+  loadingText: {
+    fontSize: 14,
+    color: COLORS.onSurfaceVariant,
+  },
+  bottomNav: {
+    flexDirection: 'row',
     backgroundColor: COLORS.surface,
+    borderTopWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    paddingVertical: 8,
+    justifyContent: 'space-around',
   },
-  recentPlaceholder: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: COLORS.surfaceVariant,
+  navItem: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 10,
   },
-  recentOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: 'rgba(28, 28, 28, 0.65)',
-    paddingHorizontal: 6,
-    paddingVertical: 4,
+  navIcon: {
+    fontSize: 22,
+    marginBottom: 4,
   },
-  recentLabel: {
+  navLabel: {
     fontSize: 11,
-    fontWeight: '700',
-    color: '#FFFFFF',
+    fontWeight: '600',
+    color: COLORS.onSurfaceVariant,
+  },
+  navActive: {
+    color: COLORS.primary,
   },
 });

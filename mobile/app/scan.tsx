@@ -1,15 +1,26 @@
+/**
+ * Multi-Image Food Package Scanner
+ * Supports camera capture, gallery upload, barcode scanning, review & submit
+ */
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, ScrollView, Dimensions, Alert } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  View,
+  TouchableOpacity,
+  ScrollView,
+  Dimensions,
+  Alert,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
 import {
-  Camera,
   CameraView,
   useCameraPermissions,
 } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
-import { COLORS, SIZES, LANGUAGES } from '@/constants/colors';
+import { COLORS, SIZES } from '@/constants/theme';
 import type { ScanImage } from '@/types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -40,13 +51,15 @@ export default function ScanScreen() {
   const [isCapturePending, setIsCapturePending] = useState(false);
   const [showReview, setShowReview] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [barcodeScanning, setBarcodeScanning] = useState(false);
   const [barcodeValue, setBarcodeValue] = useState<string | null>(null);
+  const [barcodeScanning, setBarcodeScanning] = useState(false);
   const cameraRef = useRef<any>(null);
+
+  const requestCamera = useCameraPermissions();
 
   useEffect(() => {
     (async () => {
-      const { status } = await Camera.requestCameraPermissionsAsync();
+      const { status } = await requestCamera[1]();
       if (status !== 'granted') {
         setError('Camera permission is required to capture package images.');
       }
@@ -65,7 +78,7 @@ export default function ScanScreen() {
           <TouchableOpacity
             style={styles.grantButton}
             onPress={async () => {
-              const { status } = await Camera.requestCameraPermissionsAsync();
+              const { status } = await requestCamera[1]();
               if (status === 'granted') {
                 setError(null);
               } else {
@@ -171,7 +184,6 @@ export default function ScanScreen() {
         <Text style={styles.headerSub}>Capture front, back, sides &amp; close-ups</Text>
       </View>
 
-      {/* Section selector */}
       <View style={styles.sectionBar}>
         {Object.entries(SECTION_LABELS).map(([key, label]) => {
           const s = key as SectionType;
@@ -203,7 +215,6 @@ export default function ScanScreen() {
 
       {error && <View style={styles.errorBanner}>{error}</View>}
 
-      {/* Camera preview */}
       <View style={styles.cameraContainer}>
         <CameraView
           ref={cameraRef}
@@ -217,7 +228,7 @@ export default function ScanScreen() {
               setBarcodeValue(data.data);
               Alert.alert(
                 'Barcode Detected',
-                `Barcode: ${data.data[0]}\n\nThis barcode number can help identify the product. You can still capture package images for full label analysis.`,
+                `Barcode: ${data.data}\n\nThis barcode number can help identify the product. You can still capture package images for full label analysis.`,
                 [
                   { text: 'OK', style: 'cancel' },
                 ]
@@ -237,7 +248,6 @@ export default function ScanScreen() {
           </Text>
         </View>
 
-        {/* Capture controls */}
         <View style={styles.captureBar}>
           <TouchableOpacity
             style={[styles.galleryButton, error ? styles.buttonDisabled : {}]}
@@ -276,7 +286,6 @@ export default function ScanScreen() {
         )}
       </View>
 
-      {/* Captured images review strip */}
       {showReview && images.length > 0 && (
         <View style={styles.reviewStripContainer}>
           <Text style={styles.reviewStripTitle}>Captured images</Text>
@@ -304,7 +313,6 @@ export default function ScanScreen() {
         </View>
       )}
 
-      {/* Submit button */}
       <TouchableOpacity
         style={[styles.submitButton, images.length === 0 ? styles.submitDisabled : {}]}
         disabled={images.length === 0}
@@ -398,7 +406,7 @@ const styles = StyleSheet.create({
   errorBanner: {
     paddingHorizontal: SIZES.spacing,
     paddingVertical: 10,
-    backgroundColor: COLORS.errorContainer,
+    backgroundColor: COLORS.errorLight,
     borderLeftWidth: 4,
     borderLeftColor: COLORS.error,
     borderRadius: SIZES.radiusSm,

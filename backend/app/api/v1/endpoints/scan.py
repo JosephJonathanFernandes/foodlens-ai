@@ -55,11 +55,12 @@ def get_ocr_service():
 @router.post("/upload", response_model=schemas.ScanOut, tags=["scan"])
 async def upload_scan(
     files: List[UploadFile] = File(...),
+    user_id: Optional[str] = Form(None),
     db: Session = Depends(get_db),
 ):
     """Upload one or more package images and create a scan session."""
     scan_id = str(uuid.uuid4())
-    scan = models.Scan(id=scan_id, status="idle")
+    scan = models.Scan(id=scan_id, status="idle", user_id=user_id)
     db.add(scan)
 
     saved_images: List[schemas.ScanImageBase] = []

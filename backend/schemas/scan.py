@@ -41,6 +41,7 @@ class ScanBase(BaseModel):
     id: str
     product_name: Optional[str] = None
     brand: Optional[str] = None
+    user_id: Optional[str] = None
     status: str
     created_at: datetime
 
@@ -51,6 +52,7 @@ class ScanCreate(BaseModel):
     id: str
     product_name: Optional[str] = None
     brand: Optional[str] = None
+    user_id: Optional[str] = None
     images: List[ScanImageCreate]
 
 
@@ -63,6 +65,7 @@ class ScanOut(ScanBase):
 class ScanProcessRequest(BaseModel):
     scan_id: str
     language: str = "en"
+    user_id: Optional[str] = None
 
 
 class ScanProcessResponse(BaseModel):
