@@ -1,0 +1,128 @@
+{
+  "note": "A small local recipe database used for pantry-based suggestions. Extensible.",
+  "recipes": [
+    {
+      "id": "khichdi",
+      "name": "Moong Dal Khichdi",
+      "description": "A comforting one-pot rice and lentil dish, easy on the stomach.",
+      "ingredients": ["Rice", "Moong Dal", "Ghee", "Turmeric", "Salt", "Cumin"],
+      "steps": [
+        "Wash rice and moong dal.",
+        "Heat ghee, add cumin and turmeric.",
+        "Add rice, dal, salt and water (1:3 ratio).",
+        "Pressure cook for 3-4 whistles or simmer 20 minutes."
+      ],
+      "tags": ["vegetarian", "gluten-free", "comfort"]
+    },
+    {
+      "id": "poha",
+      "name": "Poha",
+      "description": "Flattened rice breakfast with vegetables and peanuts.",
+      "ingredients": ["Poha", "Onion", "Peanuts", "Turmeric", "Mustard Seeds", "Lemon", "Salt"],
+      "steps": [
+        "Rinse poha and drain.",
+        "Temper mustard seeds, add onion and turmeric.",
+        "Add poha, salt and mix.",
+        "Finish with lemon and roasted peanuts."
+      ],
+      "tags": ["vegetarian", "breakfast", "quick"]
+    },
+    {
+      "id": "aloo_paratha",
+      "name": "Aloo Paratha",
+      "description": "Stuffed wheat flatbread with spiced potato.",
+      "ingredients": ["Wheat Flour", "Potato", "Green Chilli", "Cumin", "Salt", "Oil"],
+      "steps": [
+        "Boil and mash potatoes with spices.",
+        "Knead wheat flour dough with water and salt.",
+        "Stuff potato mixture, roll flat.",
+        "Cook on a hot pan with oil."
+      ],
+      "tags": ["vegetarian", "breakfast"]
+    },
+    {
+      "id": "tomato_rice",
+      "name": "Tomato Rice",
+      "description": "Tangy one-pot rice with tomatoes and spices.",
+      "ingredients": ["Rice", "Tomato", "Onion", "Mustard Seeds", "Turmeric", "Salt", "Oil"],
+      "steps": [
+        "Cook rice separately.",
+        "Sauté mustard seeds, onion, tomatoes and spices.",
+        "Mix in rice and simmer 5 minutes."
+      ],
+      "tags": ["vegetarian", "quick"]
+    },
+    {
+      "id": "dal_tadka",
+      "name": "Dal Tadka",
+      "description": "Yellow lentils tempered with garlic and spices.",
+      "ingredients": ["Toor Dal", "Garlic", "Tomato", "Turmeric", "Cumin", "Ghee", "Salt"],
+      "steps": [
+        "Boil toor dal with turmeric and salt.",
+        "Heat ghee, add cumin, garlic and tomato.",
+        "Pour the tempering over the dal."
+      ],
+      "tags": ["vegetarian", "protein", "gluten-free"]
+    },
+    {
+      "id": "vegetable_upma",
+      "name": "Vegetable Upma",
+      "description": "Savoury semolina breakfast with vegetables.",
+      "ingredients": ["Semolina", "Onion", "Carrot", "Green Chilli", "Mustard Seeds", "Oil", "Salt"],
+      "steps": [
+        "Roast semolina until aromatic.",
+        "Temper mustard seeds, sauté vegetables.",
+        "Add water, then semolina, stirring.",
+        "Cook until fluffy."
+      ],
+      "tags": ["vegetarian", "breakfast"]
+    },
+    {
+      "id": "egg_bhurji",
+      "name": "Egg Bhurji",
+      "description": "Spiced scrambled eggs, quick and protein-rich.",
+      "ingredients": ["Eggs", "Onion", "Tomato", "Green Chilli", "Turmeric", "Salt", "Oil"],
+      "steps": [
+        "Sauté onion, tomato, chilli and turmeric.",
+        "Add beaten eggs and salt.",
+        "Scramble until cooked."
+      ],
+      "tags": ["high-protein", "quick", "non-vegetarian"]
+    },
+    {
+      "id": "peanut_chutney",
+      "name": "Peanut Chutney",
+      "description": "Nutty South-Indian style chutney.",
+      "ingredients": ["Peanuts", "Garlic", "Red Chilli", "Salt", "Lemon"],
+      "steps": [
+        "Roast peanuts.",
+        "Grind with garlic, chilli and salt.",
+        "Add lemon and water to adjust consistency."
+      ],
+      "tags": ["vegetarian", "condiment", "contains-peanuts"]
+    },
+    {
+      "id": "cucumber_salad",
+      "name": "Cucumber Salad",
+      "description": "Fresh, simple salad.",
+      "ingredients": ["Cucumber", "Onion", "Lemon", "Salt"],
+      "steps": [
+        "Slice cucumber and onion.",
+        "Toss with lemon and salt."
+      ],
+      "tags": ["vegetarian", "low-calorie", "no-cook"]
+    },
+    {
+      "id": "masala_chai",
+      "name": "Masala Chai",
+      "description": "Spiced Indian tea.",
+      "ingredients": ["Tea Leaves", "Milk", "Sugar", "Ginger", "Cardamom"],
+      "steps": [
+        "Boil water with ginger and cardamom.",
+        "Add tea leaves and milk.",
+        "Add sugar and simmer 3 minutes."
+      ],
+      "tags": ["beverage", "contains-milk"]
+    }
+  ]
+}

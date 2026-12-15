@@ -19,8 +19,10 @@ import {
   useCameraPermissions,
 } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
+import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES } from '@/constants/theme';
+import { useThemedStyles } from '@/services/theme';
 import type { ScanImage } from '@/types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -45,6 +47,7 @@ const SECTION_EMOJIS: Record<SectionType, string> = {
 
 export default function ScanScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(baseStyles);
   const [cameraPermission, cameraPermissionGranted] = useCameraPermissions();
   const [section, setSection] = useState<SectionType>('front');
   const [images, setImages] = useState<ScanImage[]>([]);
@@ -331,10 +334,18 @@ export default function ScanScreen() {
 }
 
 function ImagePreview({ uri }: { uri: string }) {
-  return <View style={styles.reviewImage} />;
+  const styles = useThemedStyles(baseStyles);
+  return (
+    <Image
+      source={{ uri }}
+      style={styles.reviewImage}
+      contentFit="cover"
+      transition={150}
+    />
+  );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

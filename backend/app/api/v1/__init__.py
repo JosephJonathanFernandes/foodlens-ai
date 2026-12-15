@@ -4,9 +4,11 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     compare,
+    diary,
     expiry,
     health,
     ingredients,
+    pantry,
     personalization,
     product,
     scan,
@@ -27,3 +29,5 @@ api_router.include_router(product.router, prefix="/product", tags=["product"])
 api_router.include_router(shopping.router, prefix="/shopping", tags=["shopping"])
 api_router.include_router(expiry.router, prefix="/expiry", tags=["expiry"])
 api_router.include_router(personalization.router, prefix="/personalization", tags=["personalization"])
+api_router.include_router(diary.router, prefix="/diary", tags=["diary"])
+api_router.include_router(pantry.router, prefix="/pantry", tags=["pantry"])

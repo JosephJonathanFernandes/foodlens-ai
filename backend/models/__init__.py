@@ -19,6 +19,8 @@ from models.user import (
     ExpiryItem,
     FavoriteProduct,
 )
+from models.diary import DiaryEntry, NutritionGoal
+from models.pantry import PantryItem
 
 __all__ = [
     "Scan",
@@ -36,4 +38,7 @@ __all__ = [
     "ShoppingItem",
     "ExpiryItem",
     "FavoriteProduct",
+    "DiaryEntry",
+    "NutritionGoal",
+    "PantryItem",
 ]

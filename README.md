@@ -35,6 +35,16 @@ FoodLens AI is **not just an OCR app**. It's a complete AI-powered food-label un
 | Complete product report UI | ✅ Phase 4 |
 | Scan history + product comparison | ✅ Phase 5 |
 | Automated testing | ✅ Phase 6 |
+| Instant barcode lookup (Open Food Facts) | ✅ |
+| NOVA processing classification | ✅ |
+| Dietary profiles & personalized warnings | ✅ |
+| Shopping list, expiry tracker | ✅ |
+| Nutrition diary with daily goals | ✅ |
+| Pantry inventory + recipe suggestions | ✅ |
+| Voice explanations (text-to-speech) | ✅ |
+| Dark mode | ✅ |
+| Offline storage (AsyncStorage) | ✅ |
+| Image thumbnails (expo-image) | ✅ |
 
 ---
 
@@ -229,6 +239,12 @@ Providers marked `mock` run without paid API keys (output is clearly labelled as
 | `GET/POST` | `/api/expiry` | Expiry tracker |
 | `GET` | `/api/expiry/expiring-soon` | Items expiring soon |
 | `GET` | `/api/personalization/scans/{scan_id}/personalized` | Personalized warnings |
+| `POST/GET` | `/api/diary/entries` | Nutrition diary entries |
+| `GET` | `/api/diary/summary` | Daily totals vs goals |
+| `GET/PUT` | `/api/diary/goals` | Nutrition goals |
+| `POST/GET` | `/api/pantry/items` | Pantry inventory |
+| `GET` | `/api/pantry/recipes` | Recipe suggestions from pantry |
+| `GET` | `/api/pantry/expiring` | Expiring pantry items |
 
 > Instant product lookup uses [Open Food Facts](https://openfoodfacts.org) (free, open, 3M+ products, no API key). NOVA processing classification follows the established Monteiro et al. system.
 

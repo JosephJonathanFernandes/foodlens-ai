@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
+import { hydrateStorage } from '@/services/storage';
+import { ThemeProvider } from '@/services/theme';
 
 export default function RootLayout() {
   const [documentReady, setDocumentReady] = useState(false);
 
   useEffect(() => {
-    setDocumentReady(true);
+    hydrateStorage().finally(() => setDocumentReady(true));
   }, []);
 
   if (!documentReady) {
@@ -13,6 +15,7 @@ export default function RootLayout() {
   }
 
   return (
+    <ThemeProvider>
     <Stack>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="scan" options={{ headerShown: false }} />
@@ -26,6 +29,9 @@ export default function RootLayout() {
       <Stack.Screen name="shopping" options={{ headerShown: false }} />
       <Stack.Screen name="expiry" options={{ headerShown: false }} />
       <Stack.Screen name="product-lookup" options={{ headerShown: false }} />
+      <Stack.Screen name="diary" options={{ headerShown: false }} />
+      <Stack.Screen name="pantry" options={{ headerShown: false }} />
     </Stack>
+    </ThemeProvider>
   );
 }

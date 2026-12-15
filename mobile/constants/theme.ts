@@ -48,6 +48,37 @@ export const COLORS = {
   shadow: '#0000001A',
 };
 
+/** Dark palette - same keys as COLORS, tuned for dark backgrounds. */
+export const DARK_COLORS: typeof COLORS = {
+  primary: '#81C784',
+  primaryDark: '#A5D6A7',
+  primaryLight: '#1E3320',
+  primaryHover: '#66BB6A',
+  secondary: '#BCAAA4',
+  secondaryLight: '#2E2A28',
+  background: '#121212',
+  backgroundAlt: '#1A1A1A',
+  surface: '#1E1E1E',
+  surfaceVariant: '#2A2A2A',
+  onSurface: '#EDEDED',
+  onSurfaceVariant: '#B8B8B2',
+  onSurfaceLight: '#999990',
+  accent: '#64B5F6',
+  accentWarm: '#FFB74D',
+  accentCool: '#81C784',
+  success: '#81C784',
+  successLight: '#1E3320',
+  warning: '#FFB74D',
+  warningLight: '#3A2E15',
+  error: '#EF9A9A',
+  errorLight: '#3A1E1E',
+  info: '#64B5F6',
+  infoLight: '#1A2A3A',
+  outline: '#3A3A38',
+  outlineVariant: '#33332F',
+  shadow: '#00000080',
+};
+
 export const SIZES = {
   radius: 16,
   radiusSm: 10,

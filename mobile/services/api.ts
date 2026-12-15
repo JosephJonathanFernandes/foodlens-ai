@@ -212,6 +212,38 @@ export const api = {
 
   getUserDietaryProfile: (userId: string) => request(`/api/personalization/users/${userId}/dietary`),
 
+  // Nutrition Diary
+  addDiaryEntry: (data: any) => {
+    return request('/api/diary/entries', { method: 'POST', body: JSON.stringify(data) });
+  },
+  getDiaryEntries: (userId: string, entryDate?: string) => {
+    const q = entryDate ? `&entry_date=${entryDate}` : '';
+    return request(`/api/diary/entries?user_id=${encodeURIComponent(userId)}${q}`);
+  },
+  deleteDiaryEntry: (entryId: string) => request(`/api/diary/entries/${entryId}`, { method: 'DELETE' }),
+  getDiarySummary: (userId: string, entryDate?: string) => {
+    const q = entryDate ? `&entry_date=${entryDate}` : '';
+    return request(`/api/diary/summary?user_id=${encodeURIComponent(userId)}${q}`);
+  },
+  getDiaryGoals: (userId: string) => request(`/api/diary/goals?user_id=${encodeURIComponent(userId)}`),
+  setDiaryGoals: (data: any) => {
+    return request('/api/diary/goals', { method: 'PUT', body: JSON.stringify(data) });
+  },
+
+  // Pantry & Recipes
+  addPantryItem: (data: any) => {
+    return request('/api/pantry/items', { method: 'POST', body: JSON.stringify(data) });
+  },
+  getPantryItems: (userId: string) => request(`/api/pantry/items?user_id=${encodeURIComponent(userId)}`),
+  updatePantryItem: (itemId: string, data: any) => {
+    return request(`/api/pantry/items/${itemId}`, { method: 'PUT', body: JSON.stringify(data) });
+  },
+  deletePantryItem: (itemId: string) => request(`/api/pantry/items/${itemId}`, { method: 'DELETE' }),
+  getPantryRecipes: (userId: string, limit = 10) =>
+    request(`/api/pantry/recipes?user_id=${encodeURIComponent(userId)}&limit=${limit}`),
+  getPantryExpiring: (userId: string, days = 3) =>
+    request(`/api/pantry/expiring?user_id=${encodeURIComponent(userId)}&days=${days}`),
+
   translate: async (text: string, targetLanguage: string, sourceLanguage = 'en') => {
     return request('/api/translate', {
       method: 'POST',

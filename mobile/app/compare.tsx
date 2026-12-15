@@ -14,9 +14,11 @@ import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES } from '@/constants/colors';
 import { api } from '@/services/api';
+import { useThemedStyles } from '@/services/theme';
 
 export default function CompareScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(baseStyles);
   const params = useLocalSearchParams() as { scan_id?: string };
   const preSelectedId = params?.scan_id;
   const [scans, setScans] = useState<any[]>([]);
@@ -252,6 +254,7 @@ function SelectionColumn({
   onSelect: (id: string) => void;
   color: string;
 }) {
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.selectionColumn}>
       <Text style={styles.selectionTitle}>{title}</Text>
@@ -289,6 +292,7 @@ function SelectionColumn({
 }
 
 function ProductHeader({ product, color }: { product: any; color: string }) {
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.productColumn}>
       <Text style={styles.productName}>{product.product_name || 'Unknown'}</Text>
@@ -298,6 +302,7 @@ function ProductHeader({ product, color }: { product: any; color: string }) {
 }
 
 function NutritionCompareRow({ nutrient, data }: { nutrient: string; data: any }) {
+  const styles = useThemedStyles(baseStyles);
   const label = nutrient
     .split('_')
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
@@ -335,6 +340,7 @@ function NutritionCompareRow({ nutrient, data }: { nutrient: string; data: any }
 }
 
 function IngredientsCompare({ data }: { data: any }) {
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.compareTwoColumns}>
       <View style={styles.compareColumn}>
@@ -360,6 +366,7 @@ function IngredientsCompare({ data }: { data: any }) {
 }
 
 function AllergensCompare({ data }: { data: any }) {
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.compareTwoColumns}>
       <View style={styles.compareColumn}>
@@ -387,6 +394,7 @@ function AllergensCompare({ data }: { data: any }) {
 }
 
 function ClaimsCompare({ data }: { data: any }) {
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.compareTwoColumns}>
       <View style={styles.compareColumn}>
@@ -413,7 +421,7 @@ function ClaimsCompare({ data }: { data: any }) {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

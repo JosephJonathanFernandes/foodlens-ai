@@ -19,6 +19,7 @@ import { COLORS, SIZES, LANGUAGES } from '@/constants/theme';
 import { api } from '@/services/api';
 import { speak, stopSpeaking } from '@/services/speech';
 import { storage } from '@/services/storage';
+import { useThemedStyles } from '@/services/theme';
 
 type Tab = 'overview' | 'ingredients' | 'nutrition' | 'allergens' | 'claims' | 'complete';
 
@@ -33,6 +34,7 @@ const TAB_LABELS: Record<Tab, string> = {
 
 export default function ReportScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(baseStyles);
   const params = useLocalSearchParams() as { scan_id?: string };
   const scanId = params?.scan_id ?? '';
   const [language, setLanguage] = useState('en');
@@ -509,6 +511,7 @@ export default function ReportScreen() {
 }
 
 function IngredientCard({ item, expanded, onToggle }: { item: any; expanded: boolean; onToggle: (id: string) => void }) {
+  const styles = useThemedStyles(baseStyles);
   const id = String(item.raw_name);
   const isAdditive = item.ingredient?.is_additive ?? false;
   const matchConfidence = item.confidence ?? 0;
@@ -579,7 +582,7 @@ function IngredientCard({ item, expanded, onToggle }: { item: any; expanded: boo
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

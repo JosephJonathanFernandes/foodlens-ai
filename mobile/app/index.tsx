@@ -17,9 +17,11 @@ import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES, LANGUAGES } from '@/constants/theme';
 import { api } from '@/services/api';
 import { storage } from '@/services/storage';
+import { useThemedStyles } from '@/services/theme';
 
 export default function HomeScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(baseStyles);
   const [language, setLanguage] = useState('en');
   const [userId, setUserId] = useState<string | null>(null);
   const [recentScans, setRecentScans] = useState<any[]>([]);
@@ -121,6 +123,14 @@ export default function HomeScreen() {
               <View style={styles.actionIcon}>⏰</View>
               <Text style={styles.actionLabel}>Expiry Tracker</Text>
             </TouchableOpacity>
+            <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/diary')}>
+              <View style={styles.actionIcon}>📊</View>
+              <Text style={styles.actionLabel}>Nutrition Diary</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/pantry')}>
+              <View style={styles.actionIcon}>🧺</View>
+              <Text style={styles.actionLabel}>Pantry & Recipes</Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -205,7 +215,7 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

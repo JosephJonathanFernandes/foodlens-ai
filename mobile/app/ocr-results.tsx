@@ -5,8 +5,10 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES } from '@/constants/colors';
 import { api } from '@/services/api';
+import { useThemedStyles } from '@/services/theme';
 
 export default function OcrResultsScreen() {
+  const styles = useThemedStyles(baseStyles);
   const params = useLocalSearchParams() as { scan_id?: string };
   const scanId = params?.scan_id ?? '';
   const [scan, setScan] = useState<any>(null);
@@ -128,6 +130,7 @@ export default function OcrResultsScreen() {
 }
 
 function ImageOcrCard({ image }: { image: any }) {
+  const styles = useThemedStyles(baseStyles);
   const ocrResults = image?.ocr_results ?? [];
   const quality = image?.quality ?? {};
   const isBlurry = quality?.is_blurry ?? false;
@@ -183,7 +186,7 @@ function ImageOcrCard({ image }: { image: any }) {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

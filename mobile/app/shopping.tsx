@@ -19,8 +19,10 @@ import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES } from '@/constants/theme';
 import { api } from '@/services/api';
 import { storage } from '@/services/storage';
+import { useThemedStyles } from '@/services/theme';
 
 export default function ShoppingScreen() {
+  const styles = useThemedStyles(baseStyles);
   const [userId, setUserId] = useState<string | null>(null);
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -177,7 +179,7 @@ export default function ShoppingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

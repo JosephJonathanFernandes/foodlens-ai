@@ -15,9 +15,11 @@ import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES, DIETARY_OPTIONS } from '@/constants/theme';
 import { api } from '@/services/api';
 import { storage } from '@/services/storage';
+import { useThemedStyles } from '@/services/theme';
 
 export default function OnboardingScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(baseStyles);
   const [step, setStep] = useState(0);
   const [selectedDietary, setSelectedDietary] = useState<Record<string, boolean>>({});
   const [language, setLanguage] = useState('en');
@@ -193,7 +195,7 @@ const LANGUAGES = [
   { code: 'ml', name: 'Malayalam', nativeName: 'മലയാളം' },
 ] as const;
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

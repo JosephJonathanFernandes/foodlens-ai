@@ -14,9 +14,11 @@ import { Link, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES } from '@/constants/colors';
 import { api } from '@/services/api';
+import { useThemedStyles } from '@/services/theme';
 
 export default function HistoryScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(baseStyles);
   const [scans, setScans] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -147,6 +149,7 @@ function HistoryItem({
   onCompare: (id: string) => void;
   deleting: boolean;
 }) {
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.card}>
       <View style={styles.cardContent}>
@@ -184,7 +187,7 @@ function HistoryItem({
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

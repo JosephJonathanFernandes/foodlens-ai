@@ -16,8 +16,11 @@ import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES, DIETARY_OPTIONS } from '@/constants/theme';
 import { api } from '@/services/api';
 import { storage } from '@/services/storage';
+import { useTheme, useThemedStyles } from '@/services/theme';
 
 export default function ProfileScreen() {
+  const { isDark, toggleTheme } = useTheme();
+  const styles = useThemedStyles(baseStyles);
   const [userId, setUserId] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -108,6 +111,26 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
+        {/* Appearance */}
+        <View style={styles.card}>
+          <View style={styles.appearanceRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.appearanceTitle}>Dark mode</Text>
+              <Text style={styles.appearanceSubtitle}>
+                {isDark ? 'Dark theme is on' : 'Light theme is on'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={[styles.switch, isDark && styles.switchOn]}
+              onPress={toggleTheme}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: isDark }}
+            >
+              <View style={[styles.switchThumb, isDark && styles.switchThumbOn]} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Dietary Preferences</Text>
           <Text style={styles.sectionSubtitle}>
@@ -145,7 +168,41 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
+  appearanceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  appearanceTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.onSurface,
+  },
+  appearanceSubtitle: {
+    fontSize: 13,
+    color: COLORS.onSurfaceVariant,
+    marginTop: 2,
+  },
+  switch: {
+    width: 52,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: COLORS.outlineVariant,
+    padding: 3,
+    justifyContent: 'center',
+  },
+  switchOn: {
+    backgroundColor: COLORS.primary,
+  },
+  switchThumb: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  switchThumbOn: {
+    alignSelf: 'flex-end',
+  },
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

@@ -17,6 +17,7 @@ import { Link } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES } from '@/constants/theme';
 import { api } from '@/services/api';
+import { useThemedStyles } from '@/services/theme';
 
 const NOVA_STYLES: Record<number, { bg: string; fg: string }> = {
   1: { bg: COLORS.successLight, fg: COLORS.success },
@@ -26,6 +27,7 @@ const NOVA_STYLES: Record<number, { bg: string; fg: string }> = {
 };
 
 export default function ProductLookupScreen() {
+  const styles = useThemedStyles(baseStyles);
   const [barcode, setBarcode] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
@@ -277,6 +279,7 @@ export default function ProductLookupScreen() {
 }
 
 function NutritionRow({ label, value, unit }: { label: string; value: any; unit: string }) {
+  const styles = useThemedStyles(baseStyles);
   if (value === undefined || value === null || value === '') return null;
   return (
     <View style={styles.nutritionRow}>
@@ -286,7 +289,7 @@ function NutritionRow({ label, value, unit }: { label: string; value: any; unit:
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
   scrollContent: { paddingHorizontal: SIZES.spacing, paddingBottom: SIZES.spacingXl },
   header: {

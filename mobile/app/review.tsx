@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView, Dimensions, Alert } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { COLORS, SIZES } from '@/constants/colors';
 import { api } from '@/services/api';
+import { useThemedStyles } from '@/services/theme';
 import type { ScanImage } from '@/types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -26,6 +28,7 @@ const TYPE_EMOJIS: Record<string, string> = {
 
 export default function ReviewScreen() {
   const router = useRouter();
+  const styles = useThemedStyles(baseStyles);
   const [images, setImages] = useState<ScanImage[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -152,10 +155,18 @@ export default function ReviewScreen() {
 }
 
 function ImageTile({ uri }: { uri: string }) {
-  return <View style={styles.imageTile} />;
+  const styles = useThemedStyles(baseStyles);
+  return (
+    <Image
+      source={{ uri }}
+      style={styles.imageTile}
+      contentFit="cover"
+      transition={150}
+    />
+  );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

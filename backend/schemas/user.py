@@ -282,3 +282,120 @@ class SubstitutionRequest(BaseModel):
 class SubstitutionOut(BaseModel):
     original_product: Optional[dict] = None
     substitutes: List[dict] = []
+
+
+# ---- Nutrition Diary ----
+
+class DiaryEntryCreate(BaseModel):
+    user_id: str
+    product_name: str
+    meal_type: str = "snack"
+    serving_desc: Optional[str] = None
+    entry_date: Optional[date] = None
+    scan_id: Optional[str] = None
+    calories: Optional[float] = None
+    sugar_g: Optional[float] = None
+    added_sugar_g: Optional[float] = None
+    sodium_mg: Optional[float] = None
+    fat_g: Optional[float] = None
+    sat_fat_g: Optional[float] = None
+    carbs_g: Optional[float] = None
+    protein_g: Optional[float] = None
+    fibre_g: Optional[float] = None
+
+
+class DiaryEntryOut(BaseModel):
+    id: str
+    user_id: str
+    scan_id: Optional[str] = None
+    product_name: str
+    meal_type: Optional[str] = None
+    serving_desc: Optional[str] = None
+    entry_date: date
+    calories: Optional[float] = None
+    sugar_g: Optional[float] = None
+    added_sugar_g: Optional[float] = None
+    sodium_mg: Optional[float] = None
+    fat_g: Optional[float] = None
+    sat_fat_g: Optional[float] = None
+    carbs_g: Optional[float] = None
+    protein_g: Optional[float] = None
+    fibre_g: Optional[float] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class NutritionGoalIn(BaseModel):
+    user_id: str
+    calories: Optional[float] = None
+    sugar_g: Optional[float] = None
+    sodium_mg: Optional[float] = None
+    fat_g: Optional[float] = None
+    protein_g: Optional[float] = None
+    fibre_g: Optional[float] = None
+    carbs_g: Optional[float] = None
+
+
+class NutritionGoalOut(BaseModel):
+    id: Optional[str] = None
+    user_id: str
+    calories: Optional[float] = None
+    sugar_g: Optional[float] = None
+    sodium_mg: Optional[float] = None
+    fat_g: Optional[float] = None
+    protein_g: Optional[float] = None
+    fibre_g: Optional[float] = None
+    carbs_g: Optional[float] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DiarySummary(BaseModel):
+    date: date
+    totals: Dict[str, Optional[float]]
+    goals: Optional[Dict[str, Optional[float]]] = None
+    percent_of_goal: Dict[str, Optional[float]]
+    entries_count: int
+
+
+# ---- Pantry ----
+
+class PantryItemCreate(BaseModel):
+    user_id: str
+    name: str
+    quantity: float = 1
+    unit: Optional[str] = None
+    category: Optional[str] = None
+    expiry_date: Optional[date] = None
+
+
+class PantryItemUpdate(BaseModel):
+    name: Optional[str] = None
+    quantity: Optional[float] = None
+    unit: Optional[str] = None
+    category: Optional[str] = None
+    expiry_date: Optional[date] = None
+
+
+class PantryItemOut(BaseModel):
+    id: str
+    user_id: str
+    name: str
+    quantity: float
+    unit: Optional[str] = None
+    category: Optional[str] = None
+    expiry_date: Optional[date] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class RecipeOut(BaseModel):
+    id: str
+    name: str
+    description: Optional[str] = None
+    ingredients: List[str] = []
+    available: List[str] = []
+    missing: List[str] = []
+    match_percent: int = 0
+    steps: List[str] = []
+    tags: List[str] = []
