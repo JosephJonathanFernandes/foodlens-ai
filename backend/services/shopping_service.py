@@ -1,20 +1,41 @@
 """Shopping service: shopping list and expiry tracking."""
 
+import uuid
 from datetime import date
 from typing import List, Optional
 
 from sqlalchemy.orm import Session
 
-from models import scan as models
-from schemas import scan as schemas
+from models import scan as scan_models
+from models import user as models
 
 
 class ShoppingService:
     def __init__(self, db: Session):
         self.db = db
 
-    def add_item(self, item_data: dict) -> models.ShoppingItem:
-        item = models.ShoppingItem(**item_data)
+    def add_item(
+        self,
+        user_id: str,
+        product_name: str,
+        brand: Optional[str] = None,
+        quantity: int = 1,
+        unit: Optional[str] = None,
+        purchased: bool = False,
+        priority: str = "medium",
+        notes: Optional[str] = None,
+    ) -> models.ShoppingItem:
+        item = models.ShoppingItem(
+            id=str(uuid.uuid4()),
+            user_id=user_id,
+            product_name=product_name,
+            brand=brand,
+            quantity=quantity,
+            unit=unit,
+            purchased=purchased,
+            priority=priority,
+            notes=notes,
+        )
         self.db.add(item)
         self.db.commit()
         self.db.refresh(item)
@@ -31,7 +52,7 @@ class ShoppingService:
         if not item:
             return None
         for key, value in kwargs.items():
-            if hasattr(item, key):
+            if value is not None and hasattr(item, key):
                 setattr(item, key, value)
         self.db.commit()
         self.db.refresh(item)
@@ -57,8 +78,8 @@ class ShoppingService:
     def add_from_scan(self, user_id: str, scan_id: str) -> List[models.ShoppingItem]:
         """Add all ingredients from a scan to the shopping list."""
         scan = (
-            self.db.query(models.Scan)
-            .filter(models.Scan.id == scan_id)
+            self.db.query(scan_models.Scan)
+            .filter(scan_models.Scan.id == scan_id)
             .first()
         )
         if not scan:
@@ -100,8 +121,24 @@ class ExpiryService:
     def __init__(self, db: Session):
         self.db = db
 
-    def add_item(self, item_data: dict) -> models.ExpiryItem:
-        item = models.ExpiryItem(**item_data)
+    def add_item(
+        self,
+        user_id: str,
+        product_name: str,
+        expiry_date: date,
+        brand: Optional[str] = None,
+        notified: bool = False,
+        scan_id: Optional[str] = None,
+    ) -> models.ExpiryItem:
+        item = models.ExpiryItem(
+            id=str(uuid.uuid4()),
+            user_id=user_id,
+            product_name=product_name,
+            brand=brand,
+            expiry_date=expiry_date,
+            notified=notified,
+            scan_id=scan_id,
+        )
         item.update_days_remaining()
         self.db.add(item)
         self.db.commit()
@@ -123,7 +160,7 @@ class ExpiryService:
         if not item:
             return None
         for key, value in kwargs.items():
-            if hasattr(item, key):
+            if value is not None and hasattr(item, key):
                 setattr(item, key, value)
         item.update_days_remaining()
         self.db.commit()
@@ -146,8 +183,8 @@ class ExpiryService:
     def add_from_scan(self, user_id: str, scan_id: str, expiry_date: date) -> Optional[models.ExpiryItem]:
         """Add a product from a scan to expiry tracker."""
         scan = (
-            self.db.query(models.Scan)
-            .filter(models.Scan.id == scan_id)
+            self.db.query(scan_models.Scan)
+            .filter(scan_models.Scan.id == scan_id)
             .first()
         )
         if not scan or not scan.product_name:
@@ -165,3 +202,4 @@ class ExpiryService:
         self.db.commit()
         self.db.refresh(item)
         return item
+

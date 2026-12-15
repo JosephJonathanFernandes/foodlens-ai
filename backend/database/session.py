@@ -136,14 +136,16 @@ def ensure_schema():
             """))
             conn.commit()
 
-    # Add user_id column to scans if missing
+    # Add user_id / product_id columns to scans if missing
     if "scans" in existing_tables:
         columns = {col["name"] for col in inspector.get_columns("scans")}
-        if "user_id" not in columns:
-            with engine.connect() as conn:
+        with engine.connect() as conn:
+            if "user_id" not in columns:
                 conn.execute(text("ALTER TABLE scans ADD COLUMN user_id VARCHAR"))
-                conn.commit()
                 conn.execute(text("CREATE INDEX IF NOT EXISTS ix_scans_user_id ON scans (user_id)"))
+                conn.commit()
+            if "product_id" not in columns:
+                conn.execute(text("ALTER TABLE scans ADD COLUMN product_id VARCHAR"))
                 conn.commit()
 
     # Create shopping_items table

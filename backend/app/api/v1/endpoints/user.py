@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from database.session import SessionLocal
 from models import scan as models
-from schemas import scan as schemas
+from schemas import scan as scan_schemas
+from schemas import user as schemas
 from services.user_service import UserService
 
 router = APIRouter()
@@ -64,12 +65,12 @@ def delete_user(user_id: str, db: Session = Depends(get_db)):
     return {"detail": "User deleted"}
 
 
-@router.get("/users/{user_id}/scans", response_model=List[schemas.ScanHistoryItem], tags=["user"])
+@router.get("/users/{user_id}/scans", response_model=List[scan_schemas.ScanHistoryItem], tags=["user"])
 def get_user_scans(user_id: str, db: Session = Depends(get_db)):
     svc = UserService(db)
     scans = svc.get_user_scans(user_id)
     return [
-        schemas.ScanHistoryItem(
+        scan_schemas.ScanHistoryItem(
             id=s.id,
             product_name=s.product_name,
             brand=s.brand,
@@ -120,3 +121,4 @@ def update_dietary_profile(user_id: str, request: schemas.DietaryProfileUpdate, 
     if not profile:
         raise HTTPException(status_code=404, detail="User not found")
     return profile
+

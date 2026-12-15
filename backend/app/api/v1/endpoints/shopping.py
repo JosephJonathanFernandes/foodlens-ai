@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database.session import SessionLocal
-from schemas import scan as schemas
+from schemas import user as schemas
 from services.shopping_service import ShoppingService
 
 router = APIRouter()
@@ -20,7 +20,7 @@ def get_db():
         db.close()
 
 
-@router.post("/shopping", response_model=schemas.ShoppingItemOut, tags=["shopping"])
+@router.post("", response_model=schemas.ShoppingItemOut, tags=["shopping"])
 def add_item(request: schemas.ShoppingItemCreate, db: Session = Depends(get_db)):
     svc = ShoppingService(db)
     item = svc.add_item(
@@ -36,7 +36,7 @@ def add_item(request: schemas.ShoppingItemCreate, db: Session = Depends(get_db))
     return item
 
 
-@router.get("/shopping", response_model=List[schemas.ShoppingItemOut], tags=["shopping"])
+@router.get("", response_model=List[schemas.ShoppingItemOut], tags=["shopping"])
 def get_items(
     user_id: str,
     purchased_only: Optional[bool] = None,
@@ -46,7 +46,7 @@ def get_items(
     return svc.get_items(user_id=user_id, purchased_only=purchased_only)
 
 
-@router.put("/shopping/{item_id}", response_model=schemas.ShoppingItemOut, tags=["shopping"])
+@router.put("/{item_id}", response_model=schemas.ShoppingItemOut, tags=["shopping"])
 def update_item(item_id: str, request: schemas.ShoppingItemUpdate, db: Session = Depends(get_db)):
     svc = ShoppingService(db)
     item = svc.update_item(
@@ -64,7 +64,7 @@ def update_item(item_id: str, request: schemas.ShoppingItemUpdate, db: Session =
     return item
 
 
-@router.delete("/shopping/{item_id}", tags=["shopping"])
+@router.delete("/{item_id}", tags=["shopping"])
 def delete_item(item_id: str, db: Session = Depends(get_db)):
     svc = ShoppingService(db)
     if not svc.delete_item(item_id):
@@ -72,7 +72,7 @@ def delete_item(item_id: str, db: Session = Depends(get_db)):
     return {"detail": "Item deleted"}
 
 
-@router.post("/shopping/{item_id}/toggle", response_model=schemas.ShoppingItemOut, tags=["shopping"])
+@router.post("/{item_id}/toggle", response_model=schemas.ShoppingItemOut, tags=["shopping"])
 def toggle_item(item_id: str, db: Session = Depends(get_db)):
     svc = ShoppingService(db)
     item = svc.toggle_purchased(item_id)
@@ -81,7 +81,7 @@ def toggle_item(item_id: str, db: Session = Depends(get_db)):
     return item
 
 
-@router.post("/shopping/from-scan", response_model=List[schemas.ShoppingItemOut], tags=["shopping"])
+@router.post("/from-scan", response_model=List[schemas.ShoppingItemOut], tags=["shopping"])
 def add_from_scan(
     user_id: str,
     scan_id: str,
@@ -89,3 +89,4 @@ def add_from_scan(
 ):
     svc = ShoppingService(db)
     return svc.add_from_scan(user_id=user_id, scan_id=scan_id)
+

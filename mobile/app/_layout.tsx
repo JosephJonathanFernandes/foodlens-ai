@@ -25,6 +25,7 @@ export default function RootLayout() {
       <Stack.Screen name="profile" options={{ headerShown: false }} />
       <Stack.Screen name="shopping" options={{ headerShown: false }} />
       <Stack.Screen name="expiry" options={{ headerShown: false }} />
+      <Stack.Screen name="product-lookup" options={{ headerShown: false }} />
     </Stack>
   );
 }

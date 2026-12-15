@@ -108,6 +108,11 @@ export const api = {
 
   getProductByBarcode: (barcode: string) => request(`/api/product/products/barcode/${barcode}`),
 
+  lookupBarcode: (barcode: string) => request(`/api/product/lookup/${encodeURIComponent(barcode)}`),
+
+  searchOpenFoodFacts: (q: string, limit = 10) =>
+    request(`/api/product/search-off?q=${encodeURIComponent(q)}&limit=${limit}`),
+
   searchProducts: (q: string, limit = 10) => {
     return request(`/api/product/products/search?q=${encodeURIComponent(q)}&limit=${limit}`);
   },

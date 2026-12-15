@@ -7,10 +7,15 @@ from sqlalchemy.orm import Session
 
 from database.session import SessionLocal
 from models import scan as models
-from schemas import scan as schemas
+from schemas import user as schemas
 from services.product_service import ProductService
+from services.openfoodfacts_service import OpenFoodFactsService
+from services.nova_service import NovaService
 
 router = APIRouter()
+
+off_service = OpenFoodFactsService()
+nova_service = NovaService()
 
 
 def get_db():
@@ -19,6 +24,81 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+@router.get("/lookup/{barcode}", tags=["product"])
+def lookup_barcode(barcode: str, db: Session = Depends(get_db)):
+    """Look up a product by barcode.
+
+    First checks the local product database, then falls back to the free
+    Open Food Facts database (3M+ products). Returns product info plus
+    NOVA processing classification.
+    """
+    # 1. Try local database first
+    svc = ProductService(db)
+    local = svc.get_product_by_barcode(barcode)
+    if local:
+        nova = nova_service.classify(
+            ingredients_text=local.ingredients_text,
+            additives_count=0,
+        )
+        return {
+            "found": True,
+            "source": "local",
+            "product": {
+                "id": local.id,
+                "barcode": local.barcode,
+                "product_name": local.product_name,
+                "brand": local.brand,
+                "ingredients_text": local.ingredients_text,
+                "nutrition_text": local.nutrition_text,
+                "allergens_text": local.allergens_text,
+                "image_url": local.image_url,
+            },
+            "nova": nova,
+        }
+
+    # 2. Fall back to Open Food Facts
+    off_product = off_service.lookup_barcode(barcode)
+    if off_product:
+        nova = nova_service.classify(
+            ingredients_text=off_product.get("ingredients_text"),
+            additives_count=off_product.get("additives_count", 0),
+        )
+        # Use OFF's own NOVA group if available (more reliable)
+        if off_product.get("nova_group"):
+            try:
+                off_nova = int(off_product["nova_group"])
+                if off_nova in (1, 2, 3, 4):
+                    from services.nova_service import NOVA_INFO
+                    info = NOVA_INFO[off_nova]
+                    nova = {
+                        "nova_group": off_nova,
+                        "label": info["label"],
+                        "short": info["short"],
+                        "description": info["description"],
+                        "markers": nova.get("markers", []),
+                        "confidence": 90,
+                        "color": info["color"],
+                        "source": "openfoodfacts",
+                    }
+            except (ValueError, TypeError):
+                pass
+        return {
+            "found": True,
+            "source": "openfoodfacts",
+            "product": off_product,
+            "nova": nova,
+        }
+
+    return {"found": False, "barcode": barcode, "message": "Product not found in any database."}
+
+
+@router.get("/search-off", tags=["product"])
+def search_open_food_facts(q: str, limit: int = Query(10, le=25)):
+    """Search the Open Food Facts database by product name."""
+    results = off_service.search_products(q, limit=limit)
+    return {"query": q, "count": len(results), "results": results}
 
 
 @router.post("/products", response_model=schemas.ProductOut, tags=["product"])

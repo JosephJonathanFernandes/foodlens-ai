@@ -1,9 +1,10 @@
 """Pydantic schemas for users, dietary preferences, products, shopping, expiry."""
 
+import json
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 # ---- User ----
@@ -57,6 +58,17 @@ class DietaryProfileBase(BaseModel):
     custom_avoid_ingredients: Optional[list] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("custom_allergens", "custom_avoid_ingredients", mode="before")
+    @classmethod
+    def parse_json_list(cls, v):
+        """Convert JSON text stored in the DB into a list."""
+        if isinstance(v, str):
+            try:
+                return json.loads(v)
+            except Exception:
+                return None
+        return v
 
 
 class DietaryProfileCreate(BaseModel):

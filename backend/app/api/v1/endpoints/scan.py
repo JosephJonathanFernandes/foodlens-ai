@@ -22,6 +22,7 @@ from services.claims_service import ClaimsService
 from services.ai_explanation_service import AIExplanationService
 from services.report_service import ReportService
 from services.translation_service import TranslationService
+from services.nova_service import NovaService
 
 router = APIRouter()
 
@@ -46,6 +47,7 @@ claims_service = ClaimsService()
 ai_service = AIExplanationService()
 translation_service = TranslationService()
 report_service = ReportService()
+nova_service = NovaService()
 
 
 def get_ocr_service():
@@ -584,6 +586,16 @@ def get_full_report(scan_id: str, db: Session = Depends(get_db)):
             .filter(models.ExtractedClaim.scan_id == scan_id).all()
         ],
     }
+
+    # NOVA processing classification (established science, not an arbitrary score)
+    ingredient_names = [i["raw_name"] for i in report["ingredients"]]
+    additive_count = sum(
+        1 for i in report["ingredients"] if i.get("kb_id") in ("sodium_benzoate", "aspartame", "artificial_colour_102")
+    )
+    report["nova"] = nova_service.classify(
+        ingredients=ingredient_names,
+        additives_count=additive_count,
+    )
     return report
 
 

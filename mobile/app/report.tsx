@@ -10,6 +10,7 @@ import {
   ScrollView,
   ActivityIndicator,
   FlatList,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
@@ -122,6 +123,33 @@ export default function ReportScreen() {
       setExplainEverythingText('Unable to generate explanation.');
     } finally {
       setExplainingEverything(false);
+    }
+  };
+
+  const handleShare = async () => {
+    try {
+      const r = report ?? {};
+      const lines: string[] = [];
+      lines.push(`FoodLens AI Report`);
+      lines.push(`Product: ${r.product_name || 'Unknown'}`);
+      if (r.brand) lines.push(`Brand: ${r.brand}`);
+      if (r.nova?.nova_group) lines.push(`Processing: NOVA ${r.nova.nova_group} (${r.nova.label})`);
+      const ings = r.ingredients ?? [];
+      if (ings.length) {
+        lines.push(`\nIngredients (${ings.length}):`);
+        ings.slice(0, 20).forEach((i: any) => lines.push(`- ${i.raw_name}`));
+      }
+      const alls = r.allergens ?? [];
+      if (alls.length) lines.push(`\nAllergens: ${alls.map((a: any) => a.allergen).join(', ')}`);
+      const nut = r.nutrition ?? [];
+      if (nut.length) {
+        lines.push(`\nNutrition:`);
+        nut.forEach((n: any) => lines.push(`- ${n.nutrient}: ${n.value ?? ''} ${n.unit ?? ''}`));
+      }
+      lines.push(`\nShared from FoodLens AI`);
+      await Share.share({ message: lines.join('\n'), title: 'FoodLens AI Report' });
+    } catch (e) {
+      console.error('Share error:', e);
     }
   };
 
@@ -280,6 +308,41 @@ export default function ReportScreen() {
               <Text style={styles.bodyText}>
                 {report?.summary || 'No summary available.'}
               </Text>
+
+              {report?.nova?.nova_group && (
+                <View style={styles.novaCard}>
+                  <View style={styles.novaHeader}>
+                    <View style={[
+                      styles.novaBadge,
+                      report.nova.nova_group === 4
+                        ? { backgroundColor: COLORS.errorLight }
+                        : report.nova.nova_group === 3
+                        ? { backgroundColor: COLORS.warningLight }
+                        : { backgroundColor: COLORS.successLight },
+                    ]}>
+                      <Text style={[
+                        styles.novaBadgeText,
+                        report.nova.nova_group === 4
+                          ? { color: COLORS.error }
+                          : report.nova.nova_group === 3
+                          ? { color: COLORS.warning }
+                          : { color: COLORS.success },
+                      ]}>
+                        NOVA {report.nova.nova_group}
+                      </Text>
+                    </View>
+                    <Text style={styles.novaLabel}>{report.nova.label}</Text>
+                  </View>
+                  <Text style={styles.novaDescription}>{report.nova.description}</Text>
+                  <Text style={styles.novaNote}>
+                    NOVA classifies by processing level, not nutrients. It is not a health score.
+                  </Text>
+                </View>
+              )}
+
+              <TouchableOpacity style={styles.shareButton} onPress={handleShare}>
+                <Text style={styles.shareButtonText}>📤 Share Report</Text>
+              </TouchableOpacity>
               {explainingEverything && (
                 <View style={styles.explainCard}>
                   <Text style={styles.explainTitle}>Explain Everything</Text>
@@ -973,5 +1036,57 @@ const styles = StyleSheet.create({
     padding: 8,
     backgroundColor: COLORS.warningLight,
     borderRadius: SIZES.radiusSm,
+  },
+  novaCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: SIZES.radius,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    padding: SIZES.spacing,
+    marginBottom: 12,
+  },
+  novaHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 8,
+  },
+  novaBadge: {
+    borderRadius: SIZES.radiusSm,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  novaBadgeText: {
+    fontSize: 15,
+    fontWeight: '900',
+  },
+  novaLabel: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.onSurface,
+    flex: 1,
+  },
+  novaDescription: {
+    fontSize: 13,
+    color: COLORS.onSurfaceVariant,
+    lineHeight: 19,
+  },
+  novaNote: {
+    fontSize: 11,
+    color: COLORS.onSurfaceVariant,
+    fontStyle: 'italic',
+    marginTop: 6,
+  },
+  shareButton: {
+    backgroundColor: COLORS.primaryDark,
+    borderRadius: SIZES.radius,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  shareButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
   },
 });

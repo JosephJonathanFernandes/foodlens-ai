@@ -105,6 +105,10 @@ export default function HomeScreen() {
               <View style={styles.actionIcon}>🖼️</View>
               <Text style={styles.actionLabel}>Upload Image</Text>
             </TouchableOpacity>
+            <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/product-lookup')}>
+              <View style={styles.actionIcon}>🔎</View>
+              <Text style={styles.actionLabel}>Product Lookup</Text>
+            </TouchableOpacity>
             <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/history')}>
               <View style={styles.actionIcon}>📜</View>
               <Text style={styles.actionLabel}>History</Text>

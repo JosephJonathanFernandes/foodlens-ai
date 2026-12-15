@@ -13,12 +13,16 @@ class Scan(Base):
     __tablename__ = "scans"
 
     id = Column(String, primary_key=True, index=True)
+    user_id = Column(String, ForeignKey("users.id"), nullable=True, index=True)
+    product_id = Column(String, ForeignKey("products.id"), nullable=True)
     product_name = Column(String, nullable=True)
     brand = Column(String, nullable=True)
     status = Column(String, default="idle")
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+    user = relationship("User", back_populates="scans")
+    product = relationship("Product", foreign_keys=[product_id])
     images = relationship("ScanImage", back_populates="scan", cascade="all, delete-orphan")
     report = relationship("ScanReport", back_populates="scan", uselist=False, cascade="all, delete-orphan")
 

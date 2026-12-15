@@ -4,8 +4,9 @@ from typing import List, Optional
 
 from sqlalchemy.orm import Session
 
-from models import scan as models
-from schemas import scan as schemas
+from models import scan as scan_models
+from models import user as models
+from schemas import user as schemas
 
 
 class UserService:
@@ -42,17 +43,25 @@ class UserService:
             .first()
         )
         if not profile:
-            profile = models.DietaryProfile(user_id=user_id)
+            import uuid
+            profile = models.DietaryProfile(id=str(uuid.uuid4()), user_id=user_id)
             self.db.add(profile)
             self.db.commit()
             self.db.refresh(profile)
         return profile
 
     def update_dietary_profile(self, user_id: str, **kwargs) -> Optional[models.DietaryProfile]:
+        import json
         profile = self.get_or_create_dietary_profile(user_id)
         for key, value in kwargs.items():
-            if hasattr(profile, key):
-                setattr(profile, key, value)
+            if value is None:
+                continue  # partial update: don't wipe existing values
+            if not hasattr(profile, key):
+                continue
+            # custom_* columns store JSON text
+            if key in ("custom_allergens", "custom_avoid_ingredients") and not isinstance(value, str):
+                value = json.dumps(value)
+            setattr(profile, key, value)
         self.db.commit()
         self.db.refresh(profile)
         return profile
@@ -66,9 +75,9 @@ class UserService:
 
     def get_user_scans(self, user_id: str) -> list:
         return (
-            self.db.query(models.Scan)
-            .filter(models.Scan.user_id == user_id)
-            .order_by(models.Scan.created_at.desc())
+            self.db.query(scan_models.Scan)
+            .filter(scan_models.Scan.user_id == user_id)
+            .order_by(scan_models.Scan.created_at.desc())
             .all()
         )
 
@@ -79,3 +88,4 @@ class UserService:
         self.db.delete(user)
         self.db.commit()
         return True
+

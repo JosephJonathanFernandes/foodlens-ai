@@ -199,7 +199,7 @@ Providers marked `mock` run without paid API keys (output is clearly labelled as
 
 ---
 
-## 🔌 API Endpoints (Phase 1)
+## 🔌 API Endpoints
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -209,9 +209,28 @@ Providers marked `mock` run without paid API keys (output is clearly labelled as
 | `GET` | `/api/scan/{scan_id}` | Get a scan and its images |
 | `GET` | `/api/scan/history` | List all scans |
 | `DELETE` | `/api/scan/{scan_id}` | Delete a scan |
+| `GET` | `/api/scan/report/{scan_id}` | Full report incl. NOVA processing level |
+| `POST` | `/api/scan/translate/report` | Translate a report without rescanning |
+| `GET` | `/api/scan/{scan_id}/ocr` | Per-image OCR results with confidence |
+| `GET` | `/api/scan/{scan_id}/ingredients` | Extracted ingredients |
+| `GET` | `/api/scan/{scan_id}/nutrition` | Extracted nutrition |
+| `GET` | `/api/scan/{scan_id}/allergens` | Detected allergens |
+| `GET` | `/api/scan/{scan_id}/claims` | Detected marketing claims |
 | `POST` | `/api/translate` | Translate text |
 | `POST` | `/api/compare` | Compare two scans |
 | `GET` | `/api/ingredients/{ingredient_id}` | Ingredient knowledge-base lookup |
+| `GET` | `/api/product/lookup/{barcode}` | Barcode lookup (local DB → Open Food Facts) + NOVA |
+| `GET` | `/api/product/search-off` | Search Open Food Facts by name |
+| `POST` | `/api/user/users` | Create/get a user |
+| `GET` | `/api/user/users/{user_id}` | Get a user |
+| `GET/PUT` | `/api/user/users/{user_id}/dietary` | Get/update dietary profile |
+| `GET/POST` | `/api/shopping` | Shopping list |
+| `POST` | `/api/shopping/{id}/toggle` | Toggle purchased |
+| `GET/POST` | `/api/expiry` | Expiry tracker |
+| `GET` | `/api/expiry/expiring-soon` | Items expiring soon |
+| `GET` | `/api/personalization/scans/{scan_id}/personalized` | Personalized warnings |
+
+> Instant product lookup uses [Open Food Facts](https://openfoodfacts.org) (free, open, 3M+ products, no API key). NOVA processing classification follows the established Monteiro et al. system.
 
 ---
 

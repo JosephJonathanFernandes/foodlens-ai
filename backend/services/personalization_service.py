@@ -6,7 +6,7 @@ import re
 from typing import Any, Dict, List, Optional
 
 from models import scan as models
-from schemas import scan as schemas
+from models import user as user_models
 
 
 class PersonalizationService:
@@ -30,8 +30,8 @@ class PersonalizationService:
         dietary_profile = None
         if user_id:
             dietary_profile = (
-                self.db.query(models.DietaryProfile)
-                .filter(models.DietaryProfile.user_id == user_id)
+                self.db.query(user_models.DietaryProfile)
+                .filter(user_models.DietaryProfile.user_id == user_id)
                 .first()
             )
 
@@ -192,8 +192,8 @@ class PersonalizationService:
         if dietary_profile and scan.product_name:
             # Try to find product by name/barcode
             product = (
-                self.db.query(models.Product)
-                .filter(models.Product.product_name == scan.product_name)
+                self.db.query(user_models.Product)
+                .filter(user_models.Product.product_name == scan.product_name)
                 .first()
             )
             if product:
@@ -343,3 +343,4 @@ class PersonalizationService:
                     pass
 
         return flags
+

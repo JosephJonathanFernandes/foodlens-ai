@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database.session import SessionLocal
-from schemas import scan as schemas
+from schemas import user as schemas
 from services.shopping_service import ExpiryService
 
 router = APIRouter()
@@ -21,7 +21,7 @@ def get_db():
         db.close()
 
 
-@router.post("/expiry", response_model=schemas.ExpiryItemOut, tags=["expiry"])
+@router.post("", response_model=schemas.ExpiryItemOut, tags=["expiry"])
 def add_item(request: schemas.ExpiryItemCreate, db: Session = Depends(get_db)):
     svc = ExpiryService(db)
     item = svc.add_item(
@@ -35,7 +35,7 @@ def add_item(request: schemas.ExpiryItemCreate, db: Session = Depends(get_db)):
     return item
 
 
-@router.get("/expiry", response_model=List[schemas.ExpiryItemOut], tags=["expiry"])
+@router.get("", response_model=List[schemas.ExpiryItemOut], tags=["expiry"])
 def get_items(
     user_id: str,
     include_expired: bool = True,
@@ -45,7 +45,7 @@ def get_items(
     return svc.get_items(user_id=user_id, include_expired=include_expired)
 
 
-@router.put("/expiry/{item_id}", response_model=schemas.ExpiryItemOut, tags=["expiry"])
+@router.put("/{item_id}", response_model=schemas.ExpiryItemOut, tags=["expiry"])
 def update_item(item_id: str, request: schemas.ExpiryItemUpdate, db: Session = Depends(get_db)):
     svc = ExpiryService(db)
     item = svc.update_item(
@@ -61,7 +61,7 @@ def update_item(item_id: str, request: schemas.ExpiryItemUpdate, db: Session = D
     return item
 
 
-@router.delete("/expiry/{item_id}", tags=["expiry"])
+@router.delete("/{item_id}", tags=["expiry"])
 def delete_item(item_id: str, db: Session = Depends(get_db)):
     svc = ExpiryService(db)
     if not svc.delete_item(item_id):
@@ -69,13 +69,13 @@ def delete_item(item_id: str, db: Session = Depends(get_db)):
     return {"detail": "Item deleted"}
 
 
-@router.get("/expiry/expiring-soon", response_model=List[schemas.ExpiryItemOut], tags=["expiry"])
+@router.get("/expiring-soon", response_model=List[schemas.ExpiryItemOut], tags=["expiry"])
 def get_expiring_soon(user_id: str, days: int = 3, db: Session = Depends(get_db)):
     svc = ExpiryService(db)
     return svc.get_expiring_soon(user_id=user_id, days=days)
 
 
-@router.post("/expiry/from-scan", response_model=schemas.ExpiryItemOut, tags=["expiry"])
+@router.post("/from-scan", response_model=schemas.ExpiryItemOut, tags=["expiry"])
 def add_from_scan(
     user_id: str,
     scan_id: str,
@@ -87,3 +87,4 @@ def add_from_scan(
     if not item:
         raise HTTPException(status_code=404, detail="Scan not found or missing product name")
     return item
+

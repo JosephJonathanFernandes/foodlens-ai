@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from database.session import SessionLocal
-from schemas import scan as schemas
+from schemas import user as schemas
 from services.personalization_service import PersonalizationService
 from services.user_service import UserService
 
