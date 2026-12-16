@@ -52,6 +52,13 @@ def delete_item(item_id: str, db: Session = Depends(get_db)):
     return {"detail": "Pantry item deleted"}
 
 
+@router.post("/from-scan", response_model=List[schemas.PantryItemOut], tags=["pantry"])
+def add_from_scan(user_id: str, scan_id: str, db: Session = Depends(get_db)):
+    """Add a scan's ingredients to the pantry (deduplicated)."""
+    svc = PantryService(db)
+    return svc.add_from_scan(user_id, scan_id)
+
+
 @router.get("/recipes", response_model=List[schemas.RecipeOut], tags=["pantry"])
 def suggest_recipes(user_id: str, limit: int = 10, db: Session = Depends(get_db)):
     """Suggest recipes that can be made with the user's pantry items."""

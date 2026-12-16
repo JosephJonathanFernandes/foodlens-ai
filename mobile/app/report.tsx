@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   FlatList,
   Share,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
@@ -46,6 +47,8 @@ export default function ReportScreen() {
   const [explainingEverything, setExplainingEverything] = useState(false);
   const [explainEverythingText, setExplainEverythingText] = useState<string>('');
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [personalized, setPersonalized] = useState<any>(null);
+  const [addingAction, setAddingAction] = useState<string | null>(null);
 
   useEffect(() => {
     const storedLang = storage.getItem('foodlens_language');
@@ -125,6 +128,46 @@ export default function ReportScreen() {
       setExplainEverythingText('Unable to generate explanation.');
     } finally {
       setExplainingEverything(false);
+    }
+  };
+
+  const loadPersonalized = async () => {
+    const userId = storage.getItem('foodlens_user_id');
+    if (!userId || !scanId) return;
+    try {
+      const data = await api.getPersonalizedReport(scanId, userId);
+      setPersonalized(data);
+    } catch (e) {
+      // personalization is optional
+    }
+  };
+
+  useEffect(() => {
+    if (scanId) loadPersonalized();
+  }, [scanId]);
+
+  const handleScanAction = async (action: 'diary' | 'shopping' | 'pantry') => {
+    const userId = storage.getItem('foodlens_user_id');
+    if (!userId) {
+      Alert.alert('Profile', 'Complete onboarding first.');
+      return;
+    }
+    setAddingAction(action);
+    try {
+      if (action === 'diary') {
+        await api.addDiaryFromScan(userId, scanId, 'snack');
+        Alert.alert('Added to diary', 'This product was logged in your nutrition diary.');
+      } else if (action === 'shopping') {
+        await api.addShoppingFromScan(userId, scanId);
+        Alert.alert('Added to shopping list', 'The product ingredients were added to your shopping list.');
+      } else {
+        await api.addPantryFromScan(userId, scanId);
+        Alert.alert('Added to pantry', 'The product ingredients were added to your pantry.');
+      }
+    } catch (e: any) {
+      Alert.alert('Error', e?.message || 'Action failed. Is the backend running?');
+    } finally {
+      setAddingAction(null);
     }
   };
 
@@ -341,6 +384,62 @@ export default function ReportScreen() {
                   </Text>
                 </View>
               )}
+
+              {/* Personalized verdict */}
+              {personalized && personalized.safety_score !== undefined && (
+                <View style={[
+                  styles.verdictCard,
+                  personalized.safety_score >= 80
+                    ? styles.verdictGood
+                    : personalized.safety_score >= 50
+                    ? styles.verdictCaution
+                    : styles.verdictWarning,
+                ]}>
+                  <Text style={styles.verdictTitle}>
+                    {personalized.safety_score >= 80 ? '✅' : personalized.safety_score >= 50 ? '⚠️' : '🚫'}{' '}
+                    {personalized.safety_score >= 80
+                      ? 'Looks fine for you'
+                      : personalized.safety_score >= 50
+                      ? 'Check before consuming'
+                      : 'Conflicts with your profile'}
+                  </Text>
+                  <Text style={styles.verdictSubtitle}>
+                    Personalized match: {personalized.safety_score}/100 based on your dietary profile
+                  </Text>
+                  {personalized.warnings?.slice(0, 4).map((w: any, i: number) => (
+                    <Text key={i} style={styles.verdictWarningText}>• {w.message}</Text>
+                  ))}
+                </View>
+              )}
+
+              {/* Quick actions */}
+              <Text style={styles.actionsTitle}>Add this product to</Text>
+              <View style={styles.scanActionsRow}>
+                <TouchableOpacity
+                  style={styles.scanActionButton}
+                  onPress={() => handleScanAction('diary')}
+                  disabled={addingAction !== null}
+                >
+                  <Text style={styles.scanActionIcon}>📊</Text>
+                  <Text style={styles.scanActionLabel}>{addingAction === 'diary' ? '…' : 'Diary'}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.scanActionButton}
+                  onPress={() => handleScanAction('shopping')}
+                  disabled={addingAction !== null}
+                >
+                  <Text style={styles.scanActionIcon}>🛒</Text>
+                  <Text style={styles.scanActionLabel}>{addingAction === 'shopping' ? '…' : 'Shopping'}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.scanActionButton}
+                  onPress={() => handleScanAction('pantry')}
+                  disabled={addingAction !== null}
+                >
+                  <Text style={styles.scanActionIcon}>🧺</Text>
+                  <Text style={styles.scanActionLabel}>{addingAction === 'pantry' ? '…' : 'Pantry'}</Text>
+                </TouchableOpacity>
+              </View>
 
               <TouchableOpacity style={styles.shareButton} onPress={handleShare}>
                 <Text style={styles.shareButtonText}>📤 Share Report</Text>
@@ -1091,5 +1190,68 @@ const baseStyles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
+  },
+  verdictCard: {
+    borderRadius: SIZES.radius,
+    padding: SIZES.spacing,
+    marginBottom: 12,
+    borderWidth: 1,
+  },
+  verdictGood: {
+    backgroundColor: COLORS.successLight,
+    borderColor: COLORS.success,
+  },
+  verdictCaution: {
+    backgroundColor: COLORS.warningLight,
+    borderColor: COLORS.warning,
+  },
+  verdictWarning: {
+    backgroundColor: COLORS.errorLight,
+    borderColor: COLORS.error,
+  },
+  verdictTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: COLORS.onSurface,
+    marginBottom: 4,
+  },
+  verdictSubtitle: {
+    fontSize: 12.5,
+    color: COLORS.onSurfaceVariant,
+    marginBottom: 6,
+  },
+  verdictWarningText: {
+    fontSize: 13,
+    color: COLORS.onSurfaceVariant,
+    lineHeight: 18,
+  },
+  actionsTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: COLORS.onSurfaceVariant,
+    marginBottom: 8,
+  },
+  scanActionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 14,
+  },
+  scanActionButton: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+    borderRadius: SIZES.radius,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    paddingVertical: 14,
+    alignItems: 'center',
+    gap: 4,
+  },
+  scanActionIcon: {
+    fontSize: 22,
+  },
+  scanActionLabel: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: COLORS.onSurface,
   },
 });

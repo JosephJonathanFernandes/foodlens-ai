@@ -27,6 +27,7 @@ export default function DiaryScreen() {
   const [userId, setUserId] = useState<string | null>(null);
   const [entries, setEntries] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>(null);
+  const [weekly, setWeekly] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('');
   const [calories, setCalories] = useState('');
@@ -49,13 +50,15 @@ export default function DiaryScreen() {
   const load = async (id: string) => {
     setLoading(true);
     try {
-      const [entriesData, summaryData, goals] = await Promise.all([
+      const [entriesData, summaryData, goals, weeklyData] = await Promise.all([
         api.getDiaryEntries(id),
         api.getDiarySummary(id),
         api.getDiaryGoals(id),
+        api.getDiaryWeekly(id),
       ]);
       setEntries(entriesData || []);
       setSummary(summaryData);
+      setWeekly(weeklyData);
       if (goals) {
         setGoalCal(goals.calories ? String(goals.calories) : '');
         setGoalSugar(goals.sugar_g ? String(goals.sugar_g) : '');
@@ -194,6 +197,33 @@ export default function DiaryScreen() {
           </View>
         )}
 
+        {/* Weekly insights */}
+        {weekly && weekly.days && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>This week</Text>
+            <View style={styles.weekChart}>
+              {weekly.days.map((day: any, i: number) => {
+                const maxCal = Math.max(...weekly.days.map((d: any) => d.totals.calories), 1);
+                const height = Math.max(4, (day.totals.calories / maxCal) * 70);
+                return (
+                  <View key={i} style={styles.weekBarCol}>
+                    <View style={[styles.weekBar, { height }]} />
+                    <Text style={styles.weekBarLabel}>{day.date.slice(8, 10)}</Text>
+                  </View>
+                );
+              })}
+            </View>
+            {weekly.insights?.map((insight: string, i: number) => (
+              <Text key={i} style={styles.insightText}>• {insight}</Text>
+            ))}
+            <View style={styles.weekAverages}>
+              <Text style={styles.weekAvg}>Avg sugar: {weekly.average_sugar}g</Text>
+              <Text style={styles.weekAvg}>Avg sodium: {weekly.average_sodium}mg</Text>
+              <Text style={styles.weekAvg}>Avg protein: {weekly.average_protein}g</Text>
+            </View>
+          </View>
+        )}
+
         {/* Add entry */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Add food</Text>
@@ -306,4 +336,29 @@ const baseStyles = StyleSheet.create({
   entryMeta: { fontSize: 12, color: COLORS.onSurfaceVariant, marginTop: 2 },
   deleteButton: { padding: 8 },
   deleteText: { fontSize: 16 },
+  weekChart: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    height: 90,
+    marginBottom: 10,
+    gap: 4,
+  },
+  weekBarCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
+  weekBar: {
+    width: '70%',
+    borderRadius: 4,
+    backgroundColor: COLORS.primary,
+  },
+  weekBarLabel: { fontSize: 10, color: COLORS.onSurfaceVariant, marginTop: 4 },
+  insightText: { fontSize: 13, color: COLORS.onSurfaceVariant, lineHeight: 19, marginBottom: 2 },
+  weekAverages: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 },
+  weekAvg: {
+    fontSize: 11.5,
+    color: COLORS.onSurfaceVariant,
+    backgroundColor: COLORS.surfaceVariant,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
 });

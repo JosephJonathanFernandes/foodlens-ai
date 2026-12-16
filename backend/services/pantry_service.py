@@ -119,6 +119,35 @@ class PantryService:
         b = pantry_name.lower().strip()
         return a in b or b in a or a.split()[0] == b.split()[0]
 
+    def add_from_scan(self, user_id: str, scan_id: str) -> List[models.PantryItem]:
+        """Add all extracted ingredients from a scan to the pantry (deduplicated)."""
+        from models import scan as scan_models
+
+        ingredients = (
+            self.db.query(scan_models.ExtractedIngredient)
+            .filter(scan_models.ExtractedIngredient.scan_id == scan_id)
+            .all()
+        )
+        existing = {i.name.lower() for i in self.get_items(user_id)}
+        added = []
+        for ing in ingredients:
+            name = ing.raw_name.strip()
+            if not name or name.lower() in existing:
+                continue
+            item = models.PantryItem(
+                id=str(uuid.uuid4()),
+                user_id=user_id,
+                name=name,
+                quantity=1,
+                unit="pcs",
+            )
+            self.db.add(item)
+            existing.add(name.lower())
+            added.append(item)
+        if added:
+            self.db.commit()
+        return added
+
     def get_expiring(self, user_id: str, days: int = 3) -> List[models.PantryItem]:
         """Pantry items expiring within N days."""
         items = self.get_items(user_id)

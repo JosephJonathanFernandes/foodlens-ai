@@ -86,8 +86,8 @@ class ShoppingService:
             return []
 
         ingredients = (
-            self.db.query(models.ExtractedIngredient)
-            .filter(models.ExtractedIngredient.scan_id == scan_id)
+            self.db.query(scan_models.ExtractedIngredient)
+            .filter(scan_models.ExtractedIngredient.scan_id == scan_id)
             .all()
         )
 
@@ -104,6 +104,7 @@ class ShoppingService:
             )
             if not existing:
                 item = models.ShoppingItem(
+                    id=str(uuid.uuid4()),
                     user_id=user_id,
                     product_name=ing.raw_name,
                     quantity=1,

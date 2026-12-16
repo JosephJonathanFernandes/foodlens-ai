@@ -15,16 +15,46 @@ class OCRResult:
 class OCRService:
     """Abstracts the OCR engine behind a common interface."""
 
-    def __init__(self, engine: Optional[str] = None):
+    # EasyOCR language codes supported for Indian labels
+    SUPPORTED_LANGUAGES = {
+        "en": "English",
+        "hi": "Hindi",
+        "mr": "Marathi",
+        "ta": "Tamil",
+        "te": "Telugu",
+        "kn": "Kannada",
+        "bn": "Bengali",
+        "gu": "Gujarati",
+        "ml": "Malayalam",
+    }
+
+    def __init__(self, engine: Optional[str] = None, languages: Optional[List[str]] = None):
         self.engine = engine or settings.OCR_ENGINE
+        self._languages_override = languages
         self._reader = None
+
+    def _languages(self) -> List[str]:
+        """Resolve OCR languages, always including English."""
+        if self._languages_override:
+            langs = list(self._languages_override)
+        else:
+            langs = [l.strip() for l in (settings.OCR_LANGUAGES or "en").split(",") if l.strip()]
+        if "en" not in langs:
+            langs.insert(0, "en")
+        # Keep only supported codes, dedupe, English first
+        seen = []
+        for l in langs:
+            if l in self.SUPPORTED_LANGUAGES and l not in seen:
+                seen.append(l)
+        seen.sort(key=lambda l: 0 if l == "en" else 1)
+        return seen or ["en"]
 
     def _get_reader(self):
         if self._reader is not None:
             return self._reader
         if self.engine == "easyocr":
             import easyocr
-            self._reader = easyocr.Reader(["en"], gpu=False, verbose=False)
+            self._reader = easyocr.Reader(self._languages(), gpu=False, verbose=False)
         elif self.engine == "paddleocr":
             from paddleocr import PaddleOCR
             self._reader = PaddleOCR(use_angle_cls=True, lang="en", show_log=False)

@@ -243,6 +243,12 @@ export const api = {
     request(`/api/pantry/recipes?user_id=${encodeURIComponent(userId)}&limit=${limit}`),
   getPantryExpiring: (userId: string, days = 3) =>
     request(`/api/pantry/expiring?user_id=${encodeURIComponent(userId)}&days=${days}`),
+  addPantryFromScan: (userId: string, scanId: string) =>
+    request(`/api/pantry/from-scan?user_id=${encodeURIComponent(userId)}&scan_id=${encodeURIComponent(scanId)}`, { method: 'POST' }),
+  addDiaryFromScan: (userId: string, scanId: string, mealType = 'snack') =>
+    request(`/api/diary/from-scan?user_id=${encodeURIComponent(userId)}&scan_id=${encodeURIComponent(scanId)}&meal_type=${mealType}`, { method: 'POST' }),
+  getDiaryWeekly: (userId: string) =>
+    request(`/api/diary/weekly?user_id=${encodeURIComponent(userId)}`),
 
   translate: async (text: string, targetLanguage: string, sourceLanguage = 'en') => {
     return request('/api/translate', {

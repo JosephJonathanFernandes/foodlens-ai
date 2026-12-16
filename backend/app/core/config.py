@@ -16,7 +16,10 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite:///./foodlens.db"
 
-    OCR_ENGINE: str = "paddleocr"
+    OCR_ENGINE: str = "easyocr"
+    # Comma-separated OCR languages. EasyOCR codes: en, hi, mr, ta, te, kn, bn, gu, ml.
+    # English is always included so mixed English/regional labels work.
+    OCR_LANGUAGES: str = "en"
 
     LLM_PROVIDER: str = "mock"
     LLM_API_KEY: str = ""

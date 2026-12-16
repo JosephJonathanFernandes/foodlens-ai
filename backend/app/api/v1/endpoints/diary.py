@@ -50,6 +50,23 @@ def get_summary(user_id: str, entry_date: Optional[date] = None, db: Session = D
     return svc.get_summary(user_id, entry_date)
 
 
+@router.post("/from-scan", response_model=schemas.DiaryEntryOut, tags=["diary"])
+def add_from_scan(user_id: str, scan_id: str, meal_type: str = "snack", db: Session = Depends(get_db)):
+    """Create a diary entry from a scan's extracted nutrition."""
+    svc = DiaryService(db)
+    entry = svc.add_from_scan(user_id, scan_id, meal_type)
+    if not entry:
+        raise HTTPException(status_code=404, detail="Scan not found")
+    return entry
+
+
+@router.get("/weekly", tags=["diary"])
+def get_weekly(user_id: str, db: Session = Depends(get_db)):
+    """7-day nutrition trend with simple insights."""
+    svc = DiaryService(db)
+    return svc.get_weekly(user_id)
+
+
 @router.get("/goals", response_model=schemas.NutritionGoalOut, tags=["diary"])
 def get_goals(user_id: str, db: Session = Depends(get_db)):
     svc = DiaryService(db)
