@@ -19,7 +19,7 @@ import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES, LANGUAGES } from '@/constants/theme';
 import { api } from '@/services/api';
 import { speak, stopSpeaking } from '@/services/speech';
-import { storage } from '@/services/storage';
+import { storage, cache } from '@/services/storage';
 import { useThemedStyles } from '@/services/theme';
 
 type Tab = 'overview' | 'ingredients' | 'nutrition' | 'allergens' | 'claims' | 'complete';
@@ -49,6 +49,7 @@ export default function ReportScreen() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [personalized, setPersonalized] = useState<any>(null);
   const [addingAction, setAddingAction] = useState<string | null>(null);
+  const [offline, setOffline] = useState(false);
 
   useEffect(() => {
     const storedLang = storage.getItem('foodlens_language');
@@ -69,12 +70,20 @@ export default function ReportScreen() {
     try {
       const data = await api.getFullReport(scanId);
       setReport(data);
+      cache.set(`report_${scanId}`, data); // offline cache
       if (language !== 'en') {
         const translated = await api.translateReport(scanId, language);
         setReport(translated);
       }
     } catch (err: any) {
-      setError(err?.message || 'Failed to load report');
+      // Offline fallback: show cached report if available
+      const cached = cache.get<any>(`report_${scanId}`);
+      if (cached) {
+        setReport(cached);
+        setOffline(true);
+      } else {
+        setError(err?.message || 'Failed to load report');
+      }
     } finally {
       setLoading(false);
     }
@@ -280,6 +289,14 @@ export default function ReportScreen() {
             <Text style={styles.headerSub}>Scan ID: {scanId}</Text>
           </View>
         </View>
+
+        {offline && (
+          <View style={styles.offlineBanner}>
+            <Text style={styles.offlineText}>
+              📴 Offline - showing the last saved copy of this report.
+            </Text>
+          </View>
+        )}
 
         <View style={styles.languageBar}>
           <Text style={styles.languageLabel}>Language:</Text>
@@ -1379,5 +1396,20 @@ const baseStyles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.onSurfaceVariant,
     flex: 1,
+  },
+  offlineBanner: {
+    backgroundColor: COLORS.warningLight,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.warning,
+    borderRadius: SIZES.radiusSm,
+    paddingHorizontal: SIZES.spacing,
+    paddingVertical: 8,
+    marginHorizontal: SIZES.spacing,
+    marginBottom: 8,
+  },
+  offlineText: {
+    fontSize: 13,
+    color: COLORS.warning,
+    fontWeight: '600',
   },
 });

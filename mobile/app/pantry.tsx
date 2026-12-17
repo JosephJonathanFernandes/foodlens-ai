@@ -74,6 +74,28 @@ export default function PantryScreen() {
     }
   };
 
+  const addMissingToShopping = async (recipe: any) => {
+    if (!userId) return;
+    const missing = recipe.missing ?? [];
+    if (missing.length === 0) {
+      Alert.alert('Nothing missing', 'You have all the ingredients for this recipe.');
+      return;
+    }
+    try {
+      for (const name of missing) {
+        await api.addShoppingItem({
+          user_id: userId,
+          product_name: name,
+          quantity: 1,
+          unit: 'pcs',
+        });
+      }
+      Alert.alert('Added to shopping list', `${missing.length} missing ingredient(s) added.`);
+    } catch (e) {
+      Alert.alert('Error', 'Failed to add ingredients.');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <StatusBar style="auto" />
@@ -187,6 +209,19 @@ export default function PantryScreen() {
                           ))}
                         </View>
                       )}
+                      {r.missing.length > 0 && (
+                        <TouchableOpacity
+                          style={styles.shopButton}
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            addMissingToShopping(r);
+                          }}
+                        >
+                          <Text style={styles.shopButtonText}>
+                            🛒 Add {r.missing.length} missing to shopping list
+                          </Text>
+                        </TouchableOpacity>
+                      )}
                     </View>
                   )}
                 </TouchableOpacity>
@@ -258,6 +293,14 @@ const baseStyles = StyleSheet.create({
     borderRadius: SIZES.radiusSm, padding: 10,
   },
   stepText: { fontSize: 13, color: COLORS.onSurfaceVariant, lineHeight: 19, marginBottom: 4 },
+  shopButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: SIZES.radiusSm,
+    paddingVertical: 10,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  shopButtonText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   tagsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   tagChip: {
     fontSize: 11, backgroundColor: COLORS.primaryLight, color: COLORS.primaryDark,

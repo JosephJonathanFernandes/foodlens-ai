@@ -4,6 +4,7 @@ import json
 import os
 import tempfile
 import uuid
+from datetime import date
 from typing import List, Optional
 
 import cv2
@@ -24,6 +25,8 @@ from services.report_service import ReportService
 from services.translation_service import TranslationService
 from services.nova_service import NovaService
 from services.label_compliance_service import LabelComplianceService
+from services.date_extraction_service import DateExtractionService
+from services.shopping_service import ExpiryService
 
 router = APIRouter()
 
@@ -50,6 +53,7 @@ translation_service = TranslationService()
 report_service = ReportService()
 nova_service = NovaService()
 compliance_service = LabelComplianceService()
+date_service = DateExtractionService()
 
 
 def get_ocr_service():
@@ -605,7 +609,41 @@ def get_full_report(scan_id: str, db: Session = Depends(get_db)):
     combined_for_check = (raw_text or "") + "\n" + " ".join(ingredient_names)
     report["compliance"] = compliance_service.check(combined_for_check)
 
+    # Expiry / best-before date extraction
+    report["dates"] = date_service.extract_expiry(raw_text)
+
     return report
+
+
+@router.post("/{scan_id}/add-expiry", tags=["scan"])
+def add_scan_expiry(scan_id: str, user_id: str, db: Session = Depends(get_db)):
+    """Extract the expiry date from a scan's OCR text and add it to the expiry tracker."""
+    scan = db.query(models.Scan).filter(models.Scan.id == scan_id).first()
+    if not scan:
+        raise HTTPException(status_code=404, detail="Scan not found")
+    rpt = scan.report
+    raw_text = rpt.raw_ocr_text if rpt else ""
+    extracted = date_service.extract_expiry(raw_text)
+    if not extracted.get("date"):
+        raise HTTPException(
+            status_code=422,
+            detail="No expiry date could be read from this label. Add it manually in the Expiry Tracker.",
+        )
+    svc = ExpiryService(db)
+    item = svc.add_item(
+        user_id=user_id,
+        product_name=scan.product_name or "Scanned product",
+        brand=scan.brand,
+        expiry_date=date.fromisoformat(extracted["date"]),
+        scan_id=scan_id,
+    )
+    return {
+        "detail": "Added to expiry tracker",
+        "expiry_date": extracted["date"],
+        "source_text": extracted.get("raw"),
+        "confidence": extracted.get("confidence"),
+        "item_id": item.id,
+    }
 
 
 @router.post("/translate/report", tags=["report"])

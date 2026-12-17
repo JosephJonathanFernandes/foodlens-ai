@@ -2,7 +2,7 @@
  * Product Lookup - enter a barcode or search by name for instant product info
  * Uses the free Open Food Facts database (3M+ products) when not found locally.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -13,7 +13,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Link } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES } from '@/constants/theme';
 import { api } from '@/services/api';
@@ -28,6 +28,7 @@ const NOVA_STYLES: Record<number, { bg: string; fg: string }> = {
 
 export default function ProductLookupScreen() {
   const styles = useThemedStyles(baseStyles);
+  const params = useLocalSearchParams() as { barcode?: string };
   const [barcode, setBarcode] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(false);
@@ -35,14 +36,21 @@ export default function ProductLookupScreen() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
 
-  const handleLookup = async () => {
-    if (!barcode.trim()) return;
+  useEffect(() => {
+    if (params?.barcode) {
+      setBarcode(String(params.barcode));
+      lookupByCode(String(params.barcode));
+    }
+  }, [params?.barcode]);
+
+  const lookupByCode = async (code: string) => {
+    if (!code.trim()) return;
     setLoading(true);
     setError(null);
     setResult(null);
     setSearchResults([]);
     try {
-      const data = await api.lookupBarcode(barcode.trim());
+      const data = await api.lookupBarcode(code.trim());
       if (data?.found) {
         setResult(data);
       } else {
@@ -54,6 +62,8 @@ export default function ProductLookupScreen() {
       setLoading(false);
     }
   };
+
+  const handleLookup = () => lookupByCode(barcode);
 
   const handleSearch = async () => {
     if (!searchQuery.trim()) return;

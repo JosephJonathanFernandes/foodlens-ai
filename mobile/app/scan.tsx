@@ -231,9 +231,16 @@ export default function ScanScreen() {
               setBarcodeValue(data.data);
               Alert.alert(
                 'Barcode Detected',
-                `Barcode: ${data.data}\n\nThis barcode number can help identify the product. You can still capture package images for full label analysis.`,
+                `Barcode: ${data.data}\n\nLook it up instantly, or keep capturing package images for full label analysis.`,
                 [
-                  { text: 'OK', style: 'cancel' },
+                  { text: 'Keep scanning', style: 'cancel' },
+                  {
+                    text: 'Look up product',
+                    onPress: () =>
+                      router.push(
+                        `/product-lookup?barcode=${encodeURIComponent(data.data)}`
+                      ),
+                  },
                 ]
               );
             }
