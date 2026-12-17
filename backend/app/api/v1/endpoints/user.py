@@ -5,8 +5,11 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+import uuid
+
 from database.session import SessionLocal
 from models import scan as models
+from models import user as user_models
 from schemas import scan as scan_schemas
 from schemas import user as schemas
 from services.user_service import UserService
@@ -121,4 +124,49 @@ def update_dietary_profile(user_id: str, request: schemas.DietaryProfileUpdate, 
     if not profile:
         raise HTTPException(status_code=404, detail="User not found")
     return profile
+
+
+# ---- Favorites ----
+
+@router.post("/users/{user_id}/favorites", response_model=schemas.FavoriteProductOut, tags=["user"])
+def add_favorite(user_id: str, request: schemas.FavoriteProductCreate, db: Session = Depends(get_db)):
+    fav = user_models.FavoriteProduct(
+        id=str(uuid.uuid4()),
+        user_id=user_id,
+        product_id=request.product_id,
+        product_name=request.product_name,
+        brand=request.brand,
+        barcode=request.barcode,
+    )
+    db.add(fav)
+    db.commit()
+    db.refresh(fav)
+    return fav
+
+
+@router.get("/users/{user_id}/favorites", response_model=List[schemas.FavoriteProductOut], tags=["user"])
+def get_favorites(user_id: str, db: Session = Depends(get_db)):
+    return (
+        db.query(user_models.FavoriteProduct)
+        .filter(user_models.FavoriteProduct.user_id == user_id)
+        .order_by(user_models.FavoriteProduct.created_at.desc())
+        .all()
+    )
+
+
+@router.delete("/users/{user_id}/favorites/{fav_id}", tags=["user"])
+def delete_favorite(user_id: str, fav_id: str, db: Session = Depends(get_db)):
+    fav = (
+        db.query(user_models.FavoriteProduct)
+        .filter(
+            user_models.FavoriteProduct.id == fav_id,
+            user_models.FavoriteProduct.user_id == user_id,
+        )
+        .first()
+    )
+    if not fav:
+        raise HTTPException(status_code=404, detail="Favorite not found")
+    db.delete(fav)
+    db.commit()
+    return {"detail": "Favorite removed"}
 

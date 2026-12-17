@@ -22,6 +22,15 @@ import { useThemedStyles } from '@/services/theme';
 
 const MEALS = ['breakfast', 'lunch', 'dinner', 'snack'];
 
+// One-tap goal presets (general guidance, not medical advice)
+const GOAL_PRESETS: Record<string, { label: string; calories: number; sugar_g: number; sodium_mg: number }> = {
+  general: { label: 'General', calories: 2000, sugar_g: 50, sodium_mg: 2300 },
+  diabetes: { label: 'Diabetes', calories: 1800, sugar_g: 25, sodium_mg: 1500 },
+  heart: { label: 'Heart', calories: 1900, sugar_g: 30, sodium_mg: 1500 },
+  weight_loss: { label: 'Weight loss', calories: 1600, sugar_g: 25, sodium_mg: 2000 },
+  athlete: { label: 'Athlete', calories: 2800, sugar_g: 60, sodium_mg: 3000 },
+};
+
 export default function DiaryScreen() {
   const styles = useThemedStyles(baseStyles);
   const [userId, setUserId] = useState<string | null>(null);
@@ -175,6 +184,22 @@ export default function DiaryScreen() {
 
             {editingGoals ? (
               <View>
+                <Text style={styles.presetLabel}>Quick presets</Text>
+                <View style={styles.presetRow}>
+                  {Object.entries(GOAL_PRESETS).map(([key, p]) => (
+                    <TouchableOpacity
+                      key={key}
+                      style={styles.presetChip}
+                      onPress={() => {
+                        setGoalCal(String(p.calories));
+                        setGoalSugar(String(p.sugar_g));
+                        setGoalSodium(String(p.sodium_mg));
+                      }}
+                    >
+                      <Text style={styles.presetChipText}>{p.label}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
                 <TextInput style={styles.input} value={goalCal} onChangeText={setGoalCal} placeholder="Calorie goal (kcal)" keyboardType="numeric" />
                 <TextInput style={styles.input} value={goalSugar} onChangeText={setGoalSugar} placeholder="Sugar goal (g)" keyboardType="numeric" />
                 <TextInput style={styles.input} value={goalSodium} onChangeText={setGoalSodium} placeholder="Sodium goal (mg)" keyboardType="numeric" />
@@ -352,6 +377,15 @@ const baseStyles = StyleSheet.create({
   },
   weekBarLabel: { fontSize: 10, color: COLORS.onSurfaceVariant, marginTop: 4 },
   insightText: { fontSize: 13, color: COLORS.onSurfaceVariant, lineHeight: 19, marginBottom: 2 },
+  presetLabel: { fontSize: 12.5, fontWeight: '700', color: COLORS.onSurfaceVariant, marginBottom: 6 },
+  presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+  presetChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    backgroundColor: COLORS.primaryLight,
+  },
+  presetChipText: { fontSize: 12, fontWeight: '700', color: COLORS.primaryDark },
   weekAverages: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 },
   weekAvg: {
     fontSize: 11.5,

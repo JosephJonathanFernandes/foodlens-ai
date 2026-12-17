@@ -146,6 +146,23 @@ export default function ReportScreen() {
     if (scanId) loadPersonalized();
   }, [scanId]);
 
+  const handleFavorite = async () => {
+    const userId = storage.getItem('foodlens_user_id');
+    if (!userId) {
+      Alert.alert('Profile', 'Complete onboarding first.');
+      return;
+    }
+    try {
+      await api.addFavorite(userId, {
+        product_name: report?.product_name,
+        brand: report?.brand,
+      });
+      Alert.alert('Saved', 'Added to your favorites.');
+    } catch (e: any) {
+      Alert.alert('Error', e?.message || 'Could not save favorite.');
+    }
+  };
+
   const handleScanAction = async (action: 'diary' | 'shopping' | 'pantry') => {
     const userId = storage.getItem('foodlens_user_id');
     if (!userId) {
@@ -441,9 +458,14 @@ export default function ReportScreen() {
                 </TouchableOpacity>
               </View>
 
-              <TouchableOpacity style={styles.shareButton} onPress={handleShare}>
-                <Text style={styles.shareButtonText}>📤 Share Report</Text>
-              </TouchableOpacity>
+              <View style={styles.shareRow}>
+                <TouchableOpacity style={[styles.shareButton, styles.shareHalf]} onPress={handleShare}>
+                  <Text style={styles.shareButtonText}>📤 Share</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.favoriteButton, styles.shareHalf]} onPress={handleFavorite}>
+                  <Text style={styles.favoriteButtonText}>★ Favorite</Text>
+                </TouchableOpacity>
+              </View>
               {explainingEverything && (
                 <View style={styles.explainCard}>
                   <Text style={styles.explainTitle}>Explain Everything</Text>
@@ -601,6 +623,43 @@ export default function ReportScreen() {
                 <Text style={styles.fieldLabel}>Marketing Claims</Text>
                 <Text style={styles.fieldValue}>{claims.length}</Text>
               </View>
+
+              {report?.compliance && (
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>Label Completeness</Text>
+                  <View style={styles.complianceHeader}>
+                    <Text style={styles.compliancePercent}>
+                      {report.compliance.completeness_percent}%
+                    </Text>
+                    <Text style={styles.complianceSub}>
+                      {report.compliance.present_count}/{report.compliance.total} mandatory declarations found
+                    </Text>
+                  </View>
+                  <View style={styles.complianceTrack}>
+                    <View
+                      style={[
+                        styles.complianceFill,
+                        { width: `${report.compliance.completeness_percent}%` },
+                        report.compliance.completeness_percent < 50 && { backgroundColor: COLORS.error },
+                      ]}
+                    />
+                  </View>
+                  {report.compliance.checks.map((c: any, i: number) => (
+                    <View key={i} style={styles.complianceRow}>
+                      <Text style={styles.complianceIcon}>
+                        {c.status === 'present' ? '✓' : c.status === 'missing' ? '✕' : '?'}
+                      </Text>
+                      <Text style={[
+                        styles.complianceLabel,
+                        c.status === 'missing' && { color: COLORS.error },
+                      ]}>
+                        {c.label}
+                      </Text>
+                    </View>
+                  ))}
+                  <Text style={styles.noteText}>{report.compliance.note}</Text>
+                </View>
+              )}
             </View>
           )}
         </View>
@@ -1253,5 +1312,72 @@ const baseStyles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: '700',
     color: COLORS.onSurface,
+  },
+  shareRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 12,
+  },
+  shareHalf: {
+    flex: 1,
+    marginBottom: 0,
+  },
+  favoriteButton: {
+    backgroundColor: COLORS.surface,
+    borderRadius: SIZES.radius,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  favoriteButtonText: {
+    color: COLORS.primaryDark,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  complianceHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 8,
+  },
+  compliancePercent: {
+    fontSize: 24,
+    fontWeight: '900',
+    color: COLORS.primary,
+  },
+  complianceSub: {
+    fontSize: 12.5,
+    color: COLORS.onSurfaceVariant,
+    flex: 1,
+  },
+  complianceTrack: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.surfaceVariant,
+    overflow: 'hidden',
+    marginBottom: 12,
+  },
+  complianceFill: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.primary,
+  },
+  complianceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+    gap: 8,
+  },
+  complianceIcon: {
+    fontSize: 13,
+    fontWeight: '800',
+    width: 16,
+    color: COLORS.onSurfaceVariant,
+  },
+  complianceLabel: {
+    fontSize: 13,
+    color: COLORS.onSurfaceVariant,
+    flex: 1,
   },
 });

@@ -104,6 +104,16 @@ export const api = {
 
   getUserScans: (userId: string) => request(`/api/user/users/${userId}/scans`),
 
+  addFavorite: (userId: string, data: { product_id?: string; product_name?: string; brand?: string; barcode?: string }) => {
+    return request(`/api/user/users/${userId}/favorites`, {
+      method: 'POST',
+      body: JSON.stringify({ user_id: userId, ...data }),
+    });
+  },
+  getFavorites: (userId: string) => request(`/api/user/users/${userId}/favorites`),
+  deleteFavorite: (userId: string, favId: string) =>
+    request(`/api/user/users/${userId}/favorites/${favId}`, { method: 'DELETE' }),
+
   getProduct: (productId: string) => request(`/api/product/products/${productId}`),
 
   getProductByBarcode: (barcode: string) => request(`/api/product/products/barcode/${barcode}`),

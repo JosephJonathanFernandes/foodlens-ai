@@ -8,6 +8,7 @@ import {
   FlatList,
   Alert,
   ActivityIndicator,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useRouter } from 'expo-router';
@@ -23,10 +24,22 @@ export default function HistoryScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     loadHistory();
   }, []);
+
+  const filteredScans = query.trim()
+    ? scans.filter((s) => {
+        const q = query.toLowerCase();
+        return (
+          (s.product_name ?? '').toLowerCase().includes(q) ||
+          (s.brand ?? '').toLowerCase().includes(q) ||
+          (s.status ?? '').toLowerCase().includes(q)
+        );
+      })
+    : scans;
 
   const loadHistory = async () => {
     setLoading(true);
@@ -100,6 +113,23 @@ export default function HistoryScreen() {
           <View style={styles.errorBanner}>{error}</View>
         )}
 
+        {scans.length > 0 && (
+          <View style={styles.searchBox}>
+            <TextInput
+              style={styles.searchInput}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search scans by product, brand…"
+              placeholderTextColor={COLORS.onSurfaceVariant}
+            />
+            {query.length > 0 && (
+              <TouchableOpacity onPress={() => setQuery('')}>
+                <Text style={styles.searchClear}>✕</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
+
         {scans.length === 0 ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyTitle}>No scans yet</Text>
@@ -114,8 +144,9 @@ export default function HistoryScreen() {
           </View>
         ) : (
           <FlatList
-            data={scans}
+            data={filteredScans}
             keyExtractor={(item) => item.id}
+            ListEmptyComponent={<Text style={styles.noResults}>No scans match “{query}”.</Text>}
             renderItem={({ item }: { item: any }) => (
               <HistoryItem
                 item={item}
@@ -226,6 +257,33 @@ const baseStyles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.onSurfaceVariant,
     marginTop: 2,
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: SIZES.radius,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: COLORS.onSurface,
+    paddingVertical: 10,
+  },
+  searchClear: {
+    fontSize: 14,
+    color: COLORS.onSurfaceVariant,
+    paddingLeft: 8,
+  },
+  noResults: {
+    fontSize: 14,
+    color: COLORS.onSurfaceVariant,
+    textAlign: 'center',
+    paddingVertical: 30,
   },
   errorBanner: {
     paddingHorizontal: SIZES.spacing,

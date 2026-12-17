@@ -284,6 +284,27 @@ class SubstitutionOut(BaseModel):
     substitutes: List[dict] = []
 
 
+# ---- Favorites ----
+
+class FavoriteProductCreate(BaseModel):
+    user_id: str
+    product_id: Optional[str] = None
+    product_name: Optional[str] = None
+    brand: Optional[str] = None
+    barcode: Optional[str] = None
+
+
+class FavoriteProductOut(BaseModel):
+    id: str
+    user_id: str
+    product_id: Optional[str] = None
+    product_name: Optional[str] = None
+    brand: Optional[str] = None
+    barcode: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # ---- Nutrition Diary ----
 
 class DiaryEntryCreate(BaseModel):

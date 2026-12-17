@@ -23,6 +23,7 @@ from services.ai_explanation_service import AIExplanationService
 from services.report_service import ReportService
 from services.translation_service import TranslationService
 from services.nova_service import NovaService
+from services.label_compliance_service import LabelComplianceService
 
 router = APIRouter()
 
@@ -48,6 +49,7 @@ ai_service = AIExplanationService()
 translation_service = TranslationService()
 report_service = ReportService()
 nova_service = NovaService()
+compliance_service = LabelComplianceService()
 
 
 def get_ocr_service():
@@ -596,6 +598,13 @@ def get_full_report(scan_id: str, db: Session = Depends(get_db)):
         ingredients=ingredient_names,
         additives_count=additive_count,
     )
+
+    # Label completeness check (FSSAI mandatory declarations)
+    rpt = scan.report
+    raw_text = rpt.raw_ocr_text if rpt else ""
+    combined_for_check = (raw_text or "") + "\n" + " ".join(ingredient_names)
+    report["compliance"] = compliance_service.check(combined_for_check)
+
     return report
 
 
