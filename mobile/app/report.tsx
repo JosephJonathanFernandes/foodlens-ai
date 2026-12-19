@@ -12,6 +12,7 @@ import {
   FlatList,
   Share,
   Alert,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
@@ -50,6 +51,16 @@ export default function ReportScreen() {
   const [personalized, setPersonalized] = useState<any>(null);
   const [addingAction, setAddingAction] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
+  const [portion, setPortion] = useState('');
+
+  const scaleValue = (item: any, portionStr: string): number | null => {
+    const p = parseFloat(portionStr);
+    if (!p || p <= 0) return null;
+    const v = parseFloat(String(item.value).replace(',', '.'));
+    if (isNaN(v)) return null;
+    if (item.basis && item.basis !== 'per_100g') return null;
+    return Math.round(v * (p / 100) * 10) / 10;
+  };
 
   useEffect(() => {
     const storedLang = storage.getItem('foodlens_language');
@@ -538,21 +549,43 @@ export default function ReportScreen() {
               {nutrition.length === 0 ? (
                 <Text style={styles.emptyText}>No nutrition values extracted from this label.</Text>
               ) : (
-                <FlatList
-                  data={nutrition}
-                  keyExtractor={(item) => item.nutrient}
-                  renderItem={({ item }: { item: any }) => (
-                    <View style={styles.nutritionRow}>
-                      <Text style={styles.nutritionLabel}>{item.nutrient}</Text>
-                      <View style={styles.nutritionValueWrapper}>
-                        <Text style={styles.nutritionValue}>{item.value}</Text>
-                        <Text style={styles.nutritionUnit}>{item.unit || ''}</Text>
-                        <Text style={styles.nutritionBasis}>[{item.basis || ''}]</Text>
-                      </View>
-                    </View>
-                  )}
-                  contentContainerStyle={{ paddingBottom: SIZES.spacingLg }}
-                />
+                <>
+                  {/* Serving-size calculator */}
+                  <View style={styles.portionBox}>
+                    <Text style={styles.portionLabel}>Your portion (g)</Text>
+                    <TextInput
+                      style={styles.portionInput}
+                      value={portion}
+                      onChangeText={(t) => setPortion(t.replace(/[^0-9.]/g, ''))}
+                      placeholder="100"
+                      keyboardType="numeric"
+                    />
+                    <Text style={styles.portionHint}>
+                      {portion ? `Scaled from per-100g values` : 'Enter grams to scale values'}
+                    </Text>
+                  </View>
+                  <FlatList
+                    data={nutrition}
+                    keyExtractor={(item) => item.nutrient}
+                    renderItem={({ item }: { item: any }) => {
+                      const scaled = scaleValue(item, portion);
+                      return (
+                        <View style={styles.nutritionRow}>
+                          <Text style={styles.nutritionLabel}>{item.nutrient}</Text>
+                          <View style={styles.nutritionValueWrapper}>
+                            <Text style={styles.nutritionValue}>{item.value}</Text>
+                            <Text style={styles.nutritionUnit}>{item.unit || ''}</Text>
+                            <Text style={styles.nutritionBasis}>[{item.basis || ''}]</Text>
+                            {scaled !== null && (
+                              <Text style={styles.nutritionScaled}>→ {scaled}{item.unit || ''}</Text>
+                            )}
+                          </View>
+                        </View>
+                      );
+                    }}
+                    contentContainerStyle={{ paddingBottom: SIZES.spacingLg }}
+                  />
+                </>
               )}
             </View>
           )}
@@ -1411,5 +1444,43 @@ const baseStyles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.warning,
     fontWeight: '600',
+  },
+  portionBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.surfaceVariant,
+    borderRadius: SIZES.radius,
+    padding: SIZES.spacingSm,
+    marginBottom: 10,
+  },
+  portionLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.onSurfaceVariant,
+  },
+  portionInput: {
+    width: 80,
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.onSurface,
+    backgroundColor: COLORS.surface,
+    borderRadius: SIZES.radiusSm,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    textAlign: 'center',
+  },
+  portionHint: {
+    flex: 1,
+    fontSize: 11.5,
+    color: COLORS.onSurfaceVariant,
+    fontStyle: 'italic',
+  },
+  nutritionScaled: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.primary,
   },
 });

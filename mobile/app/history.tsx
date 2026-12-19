@@ -15,6 +15,7 @@ import { Link, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { COLORS, SIZES } from '@/constants/colors';
 import { api } from '@/services/api';
+import { storage } from '@/services/storage';
 import { useThemedStyles } from '@/services/theme';
 
 export default function HistoryScreen() {
@@ -25,10 +26,34 @@ export default function HistoryScreen() {
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [favorites, setFavorites] = useState<any[]>([]);
 
   useEffect(() => {
     loadHistory();
+    loadFavorites();
   }, []);
+
+  const loadFavorites = async () => {
+    const userId = storage.getItem('foodlens_user_id');
+    if (!userId) return;
+    try {
+      const data = await api.getFavorites(userId);
+      setFavorites(data || []);
+    } catch {
+      // favorites are optional
+    }
+  };
+
+  const removeFavorite = async (favId: string) => {
+    const userId = storage.getItem('foodlens_user_id');
+    if (!userId) return;
+    try {
+      await api.deleteFavorite(userId, favId);
+      setFavorites((prev) => prev.filter((f) => f.id !== favId));
+    } catch (e) {
+      console.error('Remove favorite error:', e);
+    }
+  };
 
   const filteredScans = query.trim()
     ? scans.filter((s) => {
@@ -111,6 +136,23 @@ export default function HistoryScreen() {
 
         {error && (
           <View style={styles.errorBanner}>{error}</View>
+        )}
+
+        {favorites.length > 0 && (
+          <View style={styles.favoritesSection}>
+            <Text style={styles.favoritesTitle}>★ Favorites</Text>
+            {favorites.map((fav) => (
+              <View key={fav.id} style={styles.favoriteRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.favoriteName}>{fav.product_name || 'Unnamed'}</Text>
+                  {fav.brand && <Text style={styles.favoriteBrand}>{fav.brand}</Text>}
+                </View>
+                <TouchableOpacity onPress={() => removeFavorite(fav.id)} style={styles.favoriteRemove}>
+                  <Text style={styles.favoriteRemoveText}>✕</Text>
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
         )}
 
         {scans.length > 0 && (
@@ -258,6 +300,31 @@ const baseStyles = StyleSheet.create({
     color: COLORS.onSurfaceVariant,
     marginTop: 2,
   },
+  favoritesSection: {
+    backgroundColor: COLORS.surface,
+    borderRadius: SIZES.radius,
+    borderWidth: 1,
+    borderColor: COLORS.outlineVariant,
+    padding: SIZES.spacing,
+    marginBottom: 12,
+  },
+  favoritesTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.primaryDark,
+    marginBottom: 8,
+  },
+  favoriteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.outlineVariant,
+  },
+  favoriteName: { fontSize: 14, fontWeight: '700', color: COLORS.onSurface },
+  favoriteBrand: { fontSize: 12, color: COLORS.onSurfaceVariant },
+  favoriteRemove: { padding: 6 },
+  favoriteRemoveText: { fontSize: 13, color: COLORS.onSurfaceVariant, fontWeight: '700' },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',

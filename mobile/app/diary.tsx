@@ -37,6 +37,7 @@ export default function DiaryScreen() {
   const [entries, setEntries] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>(null);
   const [weekly, setWeekly] = useState<any>(null);
+  const [streak, setStreak] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState('');
   const [calories, setCalories] = useState('');
@@ -59,15 +60,17 @@ export default function DiaryScreen() {
   const load = async (id: string) => {
     setLoading(true);
     try {
-      const [entriesData, summaryData, goals, weeklyData] = await Promise.all([
+      const [entriesData, summaryData, goals, weeklyData, streakData] = await Promise.all([
         api.getDiaryEntries(id),
         api.getDiarySummary(id),
         api.getDiaryGoals(id),
         api.getDiaryWeekly(id),
+        api.getDiaryStreak(id),
       ]);
       setEntries(entriesData || []);
       setSummary(summaryData);
       setWeekly(weeklyData);
+      setStreak(streakData);
       if (goals) {
         setGoalCal(goals.calories ? String(goals.calories) : '');
         setGoalSugar(goals.sugar_g ? String(goals.sugar_g) : '');
@@ -171,6 +174,14 @@ export default function DiaryScreen() {
           </Link>
           <Text style={styles.headerTitle}>Nutrition Diary</Text>
         </View>
+
+        {streak && streak.streak > 0 && (
+          <View style={styles.streakBanner}>
+            <Text style={styles.streakText}>
+              🔥 {streak.streak}-day streak{streak.has_entry_today ? ' · logged today!' : ' · log today to keep it!'}
+            </Text>
+          </View>
+        )}
 
         {/* Today's summary */}
         {summary && (
@@ -377,6 +388,14 @@ const baseStyles = StyleSheet.create({
   },
   weekBarLabel: { fontSize: 10, color: COLORS.onSurfaceVariant, marginTop: 4 },
   insightText: { fontSize: 13, color: COLORS.onSurfaceVariant, lineHeight: 19, marginBottom: 2 },
+  streakBanner: {
+    backgroundColor: COLORS.primaryLight,
+    borderRadius: SIZES.radius,
+    paddingHorizontal: SIZES.spacing,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  streakText: { fontSize: 14, fontWeight: '800', color: COLORS.primaryDark },
   presetLabel: { fontSize: 12.5, fontWeight: '700', color: COLORS.onSurfaceVariant, marginBottom: 6 },
   presetRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   presetChip: {

@@ -67,6 +67,13 @@ def get_weekly(user_id: str, db: Session = Depends(get_db)):
     return svc.get_weekly(user_id)
 
 
+@router.get("/streak", tags=["diary"])
+def get_streak(user_id: str, db: Session = Depends(get_db)):
+    """Consecutive-day logging streak."""
+    svc = DiaryService(db)
+    return svc.get_streak(user_id)
+
+
 @router.get("/goals", response_model=schemas.NutritionGoalOut, tags=["diary"])
 def get_goals(user_id: str, db: Session = Depends(get_db)):
     svc = DiaryService(db)

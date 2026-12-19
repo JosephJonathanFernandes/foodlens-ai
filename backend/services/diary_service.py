@@ -167,6 +167,31 @@ class DiaryService:
         return {"days": days, "insights": insights, "average_sugar": round(avg_sugar, 1),
                 "average_sodium": round(avg_sodium, 1), "average_protein": round(avg_protein, 1)}
 
+    def get_streak(self, user_id: str) -> dict:
+        """Consecutive days (ending today or yesterday) with at least one entry."""
+        from datetime import timedelta
+
+        rows = (
+            self.db.query(models.DiaryEntry.entry_date)
+            .filter(models.DiaryEntry.user_id == user_id)
+            .distinct()
+            .all()
+        )
+        dates = {r[0] for r in rows if r[0] is not None}
+        today = date.today()
+
+        streak = 0
+        d = today if today in dates else today - timedelta(days=1)
+        while d in dates:
+            streak += 1
+            d -= timedelta(days=1)
+
+        return {
+            "streak": streak,
+            "has_entry_today": today in dates,
+            "total_days_logged": len(dates),
+        }
+
     def get_goal(self, user_id: str) -> Optional[models.NutritionGoal]:
         return (
             self.db.query(models.NutritionGoal)

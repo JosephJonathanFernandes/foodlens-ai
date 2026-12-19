@@ -259,6 +259,14 @@ export const api = {
     request(`/api/diary/from-scan?user_id=${encodeURIComponent(userId)}&scan_id=${encodeURIComponent(scanId)}&meal_type=${mealType}`, { method: 'POST' }),
   getDiaryWeekly: (userId: string) =>
     request(`/api/diary/weekly?user_id=${encodeURIComponent(userId)}`),
+  getDiaryStreak: (userId: string) =>
+    request(`/api/diary/streak?user_id=${encodeURIComponent(userId)}`),
+
+  // Ingredient glossary
+  searchIngredients: (q: string) =>
+    request(`/api/ingredients/search?q=${encodeURIComponent(q)}`),
+  listIngredients: (limit = 100) =>
+    request(`/api/ingredients/all?limit=${limit}`),
 
   translate: async (text: string, targetLanguage: string, sourceLanguage = 'en') => {
     return request('/api/translate', {

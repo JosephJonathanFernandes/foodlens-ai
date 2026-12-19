@@ -31,6 +31,7 @@ export default function RootLayout() {
       <Stack.Screen name="product-lookup" options={{ headerShown: false }} />
       <Stack.Screen name="diary" options={{ headerShown: false }} />
       <Stack.Screen name="pantry" options={{ headerShown: false }} />
+      <Stack.Screen name="glossary" options={{ headerShown: false }} />
     </Stack>
     </ThemeProvider>
   );
