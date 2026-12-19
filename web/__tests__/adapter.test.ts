@@ -6,36 +6,44 @@ import { MemoryTtlCache } from '../lib/food/cache';
 // Fixtures (shaped like the documented provider payloads)
 // ---------------------------------------------------------------------------
 
+// Shaped like the real documented NutriGraphAPI response (docs.html, v1.0).
 const NG_FIXTURE = {
-  ean13: '4006381333931',
+  gtin_barcode: '4006381333931',
+  scraped_data: { product_name: 'Crunchy Peanut Butter' },
   analysed_data: {
-    product_name: 'Crunchy Peanut Butter',
-    brand: 'TestBrand',
-    category: 'Spreads',
-    image_url: 'https://img.example/x.jpg',
-    ingredients: 'Peanuts, sugar, salt',
-    nutriscore_grade: 'd',
-    ecoscore: 'c',
-    nutrition: {
-      energy_kcal: 600,
-      protein_g: 25,
-      carbohydrates_g: 20,
-      sugars_g: 10,
-      fat_g: 50,
-      saturated_fat_g: 8,
-      fiber_g: 6,
-      sodium_mg: 400,
+    generalData: {
+      upc12: '4006381333931',
+      brandName: 'TestBrand',
+      category: 'Spreads',
+      numberOfIngredients: 3,
     },
     additionalInfo: {
-      nova_group: 3,
-      dietary_preference: { Vegan: 'yes', Vegetarian: 'yes' },
+      nova_group: '3',
+      nutriscore_grade: 'D',
+      ecoscore: 'C',
+      dietary_preference: { Vegan: true, Vegetarian: true },
     },
     npiFoodPackagesAllergensIntolerances: {
-      peanutsQualified: 'Contains',
-      milkQualified: 'May contain',
-      glutenQualified: 'Free',
+      peanutsQualified: 'Contains peanuts',
+      dairyQualified: 'May contain milk',
+      glutenQualified: 'Gluten-free',
     },
-    food_safety_labels: { Carcinogenic: 'no', ProductRecalls: 'no' },
+    food_safety_labels: { Carcinogenic: false, ProductRecalls: false },
+    nutritionalInformation: {
+      stated: {
+        macronutrients: [
+          { name: 'Energy', value: 600 },
+          { name: 'Protein', value: 25 },
+          { name: 'Carbohydrates', value: 20 },
+          { name: 'Sugars', value: 10 },
+          { name: 'Fat', value: 50 },
+          { name: 'Saturated Fat', value: 8 },
+          { name: 'Fiber', value: 6 },
+          { name: 'Sodium', value: 400 },
+        ],
+      },
+      qualified: { macronutrients: [], backfillNutrientsProcessed: false },
+    },
   },
 };
 
@@ -150,7 +158,7 @@ describe('FoodCatalogAdapter.fetchByBarcode', () => {
     const p = await adapter.fetchByBarcode('4006381333931');
 
     expect(p!.allergens).toEqual(['peanuts']);
-    expect(p!.inferredAllergens).toEqual(['milk']);
+    expect(p!.inferredAllergens).toEqual(['dairy']);
   });
 
   it('caches successful lookups (fetch called once for two lookups)', async () => {

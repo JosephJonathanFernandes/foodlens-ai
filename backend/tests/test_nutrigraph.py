@@ -182,6 +182,56 @@ svc_bad = make_service()
 svc_bad._http_get = lambda path, params: (500, None)
 check(svc_bad.search("x") == [], "search failure -> empty list")
 
+# ---- Real documented schema (v1.0) ----
+print("\n--- Real documented schema ---")
+
+REAL_FIXTURE = {
+    "gtin_barcode": "4006381333931",
+    "scraped_data": {"product_name": "Crunchy Peanut Butter"},
+    "analysed_data": {
+        "generalData": {"upc12": "4006381333931", "brandName": "TestBrand", "category": "Spreads"},
+        "additionalInfo": {
+            "nova_group": "3",
+            "nutriscore_grade": "D",
+            "ecoscore": "C",
+            "dietary_preference": {"Vegan": True, "Vegetarian": True},
+        },
+        "npiFoodPackagesAllergensIntolerances": {
+            "peanutsQualified": "Contains peanuts",
+            "dairyQualified": "May contain milk",
+            "glutenQualified": "Gluten-free",
+        },
+        "food_safety_labels": {"Carcinogenic": False, "ProductRecalls": False},
+        "nutritionalInformation": {
+            "stated": {
+                "macronutrients": [
+                    {"name": "Energy", "value": 600},
+                    {"name": "Protein", "value": 25},
+                    {"name": "Sodium", "value": 400},
+                    {"name": "Sugars", "value": 10},
+                ]
+            },
+            "qualified": {"macronutrients": []},
+        },
+    },
+}
+
+clear_cache()
+svc_real = make_service()
+svc_real._http_get = lambda path, params: (200, REAL_FIXTURE)
+p = svc_real.fetch_product("4006381333931")
+
+check(p["product_name"] == "Crunchy Peanut Butter", "real: product_name from scraped_data")
+check(p["brand"] == "TestBrand", "real: brand from generalData.brandName")
+check(p["nova_group"] == 3, "real: nova from additionalInfo")
+check(p["nutriscore_grade"] == "D", "real: nutriscore from additionalInfo")
+check(p["ecoscore_grade"] == "C", "real: ecoscore from additionalInfo")
+check(p["barcode"] == "4006381333931", "real: barcode from gtin_barcode")
+check("peanuts" in p["allergens"], "real: confirmed allergen peanuts")
+check("dairy" in p["may_contain"], "real: inferred allergen dairy")
+check(p["nutriments"].get("sodium") == 400, "real: nutrition parsed from macronutrient array")
+check(p["dietary_preference"]["Vegan"] is True, "real: dietary preference preserved")
+
 clear_cache()
 print()
 print(f"Results: {passed} passed, {failed} failed")

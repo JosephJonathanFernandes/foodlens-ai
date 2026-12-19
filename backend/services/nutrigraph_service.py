@@ -182,17 +182,41 @@ class NutriGraphService:
         if not isinstance(analysed, dict):
             analysed = {}
 
-        nutriments = scraped.get("nutriments") or scraped.get("nutrition") or {}
-        if not isinstance(nutriments, dict):
-            nutriments = {}
+        # Real documented schema (v1.0)
+        general = analysed.get("generalData") if isinstance(analysed.get("generalData"), dict) else {}
+        additional = analysed.get("additionalInfo") if isinstance(analysed.get("additionalInfo"), dict) else {}
+        allergen_obj = analysed.get("npiFoodPackagesAllergensIntolerances")
+        allergen_obj = allergen_obj if isinstance(allergen_obj, dict) else {}
+        nutrition_info = analysed.get("nutritionalInformation")
+        nutrition_info = nutrition_info if isinstance(nutrition_info, dict) else {}
 
-        # Allergens: on-pack (stated) vs inferred (qualified)
+        # ---- Nutrition: real macronutrient arrays (stated wins over qualified) ----
+        nutriments = {}
+        for layer in ("qualified", "stated"):
+            layer_obj = nutrition_info.get(layer)
+            if not isinstance(layer_obj, dict):
+                continue
+            for item in layer_obj.get("macronutrients") or []:
+                if not isinstance(item, dict):
+                    continue
+                name = item.get("name") or item.get("nutrient") or item.get("label")
+                value = item.get("value")
+                if value is None:
+                    value = item.get("amount")
+                if name is not None and value is not None:
+                    nutriments[str(name).lower()] = value
+        # Backward-compatible fallback to the older scraped nutriments shape
+        old_nutriments = scraped.get("nutriments") or scraped.get("nutrition") or {}
+        if isinstance(old_nutriments, dict):
+            for k, v in old_nutriments.items():
+                nutriments.setdefault(k, v)
+
+        # ---- Allergens: on-pack (stated) vs inferred (qualified) ----
         allergens_stated = self._as_list(
             scraped.get("allergens") or scraped.get("allergens_tags")
         )
-        allergens_qualified_raw = analysed.get("allergens_qualified") or analysed.get("allergensQualified") or []
         allergens_inferred = []
-        for a in allergens_qualified_raw if isinstance(allergens_qualified_raw, list) else []:
+        for a in (analysed.get("allergens_qualified") or analysed.get("allergensQualified") or []):
             if isinstance(a, dict):
                 name = a.get("allergen") or a.get("name")
                 if name:
@@ -203,27 +227,65 @@ class NutriGraphService:
                     })
             elif isinstance(a, str):
                 allergens_inferred.append({"allergen": a.replace("en:", ""), "source": "ai_inferred", "confidence": None})
+        # Real schema: *Qualified fields (per docs, use Qualified for safety logic)
+        for key, val in allergen_obj.items():
+            if not key.endswith("Qualified") or isinstance(val, (dict, list)):
+                continue
+            text = str(val or "").strip().lower()
+            if not text or "free" in text or text.startswith("no"):
+                continue
+            present = val is True or "yes" in text or "contain" in text or "present" in text
+            if not present:
+                continue
+            allergen = key[: -len("Qualified")].lower()
+            if "may contain" in text or "trace" in text or "cross" in text:
+                allergens_inferred.append({"allergen": allergen, "source": "ai_inferred", "confidence": None})
+            else:
+                allergens_stated.append(allergen)
+        # De-duplicate while preserving order
+        allergens_stated = list(dict.fromkeys(allergens_stated))
 
         product_name = (
-            scraped.get("product_name")
+            analysed.get("product_name")
+            or general.get("productName")
+            or scraped.get("product_name")
             or scraped.get("productName")
             or scraped.get("name")
+            or general.get("category")
         )
-        brand = scraped.get("brands") or scraped.get("brand")
-        ingredients_text = (
-            scraped.get("ingredients_text")
-            or scraped.get("ingredientsText")
-            or scraped.get("ingredients")
-        )
+        brand = general.get("brandName") or scraped.get("brands") or scraped.get("brand")
+        ingredients_text = analysed.get("ingredients")
+        if isinstance(ingredients_text, list):
+            ingredients_text = ", ".join(
+                str(i.get("name")) for i in ingredients_text
+                if isinstance(i, dict) and i.get("name")
+            )
+        if not ingredients_text:
+            ingredients_text = (
+                scraped.get("ingredients_text")
+                or scraped.get("ingredientsText")
+            )
         quantity = scraped.get("quantity")
 
-        nova = analysed.get("nova_group") or analysed.get("novaGroup")
-        nutriscore = analysed.get("nutriscore_grade") or analysed.get("nutriscoreGrade")
-        ecoscore = analysed.get("ecoscore_grade") or analysed.get("ecoscoreGrade")
-        dietary = analysed.get("dietary_preference") or analysed.get("dietaryPreference")
+        nova = additional.get("nova_group") or analysed.get("nova_group") or analysed.get("novaGroup")
+        nutriscore = (
+            additional.get("nutriscore_grade")
+            or analysed.get("nutriscore_grade")
+            or analysed.get("nutriscoreGrade")
+        )
+        ecoscore = (
+            additional.get("ecoscore")
+            or analysed.get("ecoscore_grade")
+            or analysed.get("ecoscoreGrade")
+        )
+        dietary = (
+            additional.get("dietary_preference")
+            or analysed.get("dietary_preference")
+            or analysed.get("dietaryPreference")
+        )
 
         return {
-            "barcode": barcode,
+            "barcode": str(payload.get("gtin_barcode") or general.get("upc12") or barcode),
             "source": "nutrigraph",
             "attribution": "Data by NutriGraphAPI",
             "product_name": product_name,
@@ -231,7 +293,7 @@ class NutriGraphService:
             "quantity": quantity,
             "ingredients_text": ingredients_text,
             # Dual-layer allergens preserved separately
-            "allergens": allergens_stated,          # manufacturer-stated (on-pack)
+            "allergens": allergens_stated,          # manufacturer-stated / Qualified-confirmed
             "allergens_inferred": allergens_inferred,  # AI-inferred / cross-contamination
             "may_contain": [a["allergen"] for a in allergens_inferred],
             "nutriments": nutriments,
@@ -239,6 +301,7 @@ class NutriGraphService:
             "nutriscore_grade": nutriscore,
             "ecoscore_grade": ecoscore,
             "dietary_preference": dietary,
+            "safety_labels": analysed.get("food_safety_labels") or {},
         }
 
     @staticmethod

@@ -31,6 +31,19 @@ export function isValidGtinCheckDigit(digits: string): boolean {
   return checkDigit === expected;
 }
 
+/**
+ * Canonical cache key form: NutriGraphAPI recommends keying the 24h cache on
+ * UPC-12 so the same product scanned as UPC-A or EAN-13 shares one entry.
+ */
+export function canonicalBarcode(raw: string): string {
+  const code = (raw ?? '').replace(/\D/g, '');
+  if (!code) return '';
+  if (code.length === 13 && code.startsWith('0')) return code.slice(1); // EAN-13 -> UPC-12
+  if (code.length === 14 && code.startsWith('00')) return code.slice(2);
+  if (code.length === 14 && code.startsWith('0')) return code.slice(1);
+  return code;
+}
+
 export function normalizeBarcode(raw: string): NormalizedBarcode {
   const code = (raw ?? '').replace(/\D/g, '');
   const isValidGtin = isValidGtinCheckDigit(code);

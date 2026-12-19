@@ -9,7 +9,7 @@
  * Open Food Facts uses the v2 product endpoint and the Search-a-licious
  * endpoint (search.openfoodfacts.org) - NOT the deprecated /cgi/search.pl.
  */
-import { normalizeBarcode } from './barcode';
+import { canonicalBarcode, normalizeBarcode } from './barcode';
 import { MAX_CACHE_TTL_MS, MemoryTtlCache } from './cache';
 import type {
   Attribution,
@@ -71,7 +71,8 @@ export class FoodCatalogAdapter {
       return null;
     }
 
-    const cacheKey = `food:barcode:${normalized.code}`;
+    // Key on UPC-12 (NutriGraph's recommended cache key) so UPC-A/EAN-13 share one entry.
+    const cacheKey = `food:barcode:${canonicalBarcode(normalized.code) || normalized.code}`;
     const cached = await this.cache.get<FoodProduct>(cacheKey);
     if (cached) {
       return cached;
@@ -376,6 +377,43 @@ function normalizeGrade(val: unknown): string | null {
  * Cross-check nutrition sub-keys against the downloaded openapi.json once a
  * live sample is available.
  */
+/**
+ * Parses a NutriGraph nutrient array ([{ name, value, ... }]) into a
+ * name -> value map (lowercased names).
+ */
+function parseNutrientArray(list: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!Array.isArray(list)) return out;
+  for (const entry of list) {
+    const rec = asRecord(entry);
+    const rawName = rec.name ?? rec.nutrient ?? rec.label ?? rec.nutrientName ?? rec.key;
+    const value = toNum(rec.value ?? rec.amount ?? rec.value100g ?? rec.quantity);
+    if (rawName === undefined || value === null) continue;
+    const key = String(rawName).toLowerCase();
+    if (!(key in out)) out[key] = value;
+  }
+  return out;
+}
+
+/** First nutrient value whose name satisfies the predicate. */
+function pickNutrient(
+  map: Record<string, number>,
+  predicate: (name: string) => boolean
+): number | null {
+  for (const [name, value] of Object.entries(map)) {
+    if (predicate(name)) return value;
+  }
+  return null;
+}
+
+/**
+ * Maps a NutriGraphAPI /v1/fetch response using the real documented schema:
+ *   analysed_data.generalData     -> brandName, category, upc12
+ *   analysed_data.additionalInfo  -> nova_group, nutriscore_grade, ecoscore, dietary_preference
+ *   analysed_data.nutritionalInformation.{stated,qualified}.macronutrients[]
+ *   analysed_data.npiFoodPackagesAllergensIntolerances.*Qualified
+ *   analysed_data.food_safety_labels
+ */
 function mapNutriGraphProduct(
   barcode: string,
   payload: Record<string, unknown>
@@ -383,72 +421,105 @@ function mapNutriGraphProduct(
   const analysed = asRecord(payload.analysed_data);
   if (Object.keys(analysed).length === 0) return null;
 
+  const general = asRecord(analysed.generalData);
   const additionalInfo = asRecord(analysed.additionalInfo);
   const dietary = asRecord(additionalInfo.dietary_preference);
-  const safety = asRecord(analysed.food_safety_labels ?? additionalInfo.food_safety_labels);
+  const safety = asRecord(analysed.food_safety_labels);
   const allergensObj = asRecord(analysed.npiFoodPackagesAllergensIntolerances);
-  const nutrition = asRecord(
-    analysed.nutrition ?? analysed.nutritionFacts ?? analysed.nutriments
-  );
+  const scraped = asRecord(payload.scraped_data);
+
+  // ---- Nutrition: prefer stated (on-label), fill gaps from qualified ----
+  const nutritionalInfo = asRecord(analysed.nutritionalInformation);
+  const stated = asRecord(nutritionalInfo.stated);
+  const qualified = asRecord(nutritionalInfo.qualified);
+  const macros = {
+    ...parseNutrientArray(qualified.macronutrients),
+    ...parseNutrientArray(stated.macronutrients),
+  };
 
   const name = String(
-    analysed.product_name ?? analysed.name ?? payload.name ?? 'Unknown Product'
+    analysed.product_name ??
+      general.productName ??
+      scraped.product_name ??
+      scraped.name ??
+      general.category ??
+      'Unknown Product'
   ).trim();
 
-  // Positive allergen keys from *Qualified fields (e.g., milkQualified)
-  const allergenEntries = Object.entries(allergensObj);
-  const allergens = allergenEntries
-    .filter(([key, val]) => {
-      if (!key.endsWith('Qualified')) return false;
-      const str = String(val ?? '').toLowerCase();
-      return str.includes('contains') || str === 'yes' || val === true;
-    })
-    .map(([key]) => key.replace(/Qualified$/, '').toLowerCase());
-
-  // Inferred / cross-contamination style values (e.g., "may contain", "traces")
-  const inferredAllergens = allergenEntries
-    .filter(([key, val]) => {
-      if (!key.endsWith('Qualified')) return false;
-      const str = String(val ?? '').toLowerCase();
-      return str.includes('may contain') || str.includes('trace') || str.includes('cross');
-    })
-    .map(([key]) => key.replace(/Qualified$/, '').toLowerCase());
+  // ---- Allergens: Qualified fields only (per docs for safety logic) ----
+  const allergenEntries = Object.entries(allergensObj).filter(
+    ([key, val]) => key.endsWith('Qualified') && typeof val !== 'object'
+  );
+  const confirmedAllergens: string[] = [];
+  const inferredAllergens: string[] = [];
+  for (const [key, val] of allergenEntries) {
+    const str = String(val ?? '').toLowerCase();
+    if (!str || str.includes('free') || str.startsWith('no')) continue; // absence
+    const present =
+      val === true || str.includes('yes') || str.includes('contain') || str.includes('present');
+    if (!present) continue;
+    const allergen = key
+      .replace(/Qualified$/, '')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .toLowerCase()
+      .trim();
+    if (str.includes('may contain') || str.includes('trace') || str.includes('cross')) {
+      inferredAllergens.push(allergen);
+    } else {
+      confirmedAllergens.push(allergen);
+    }
+  }
 
   const glutenStatus = String(allergensObj.glutenQualified ?? '').toLowerCase();
 
+  // ---- Ingredients text ----
+  let ingredientsText: string | null = null;
+  if (typeof analysed.ingredients === 'string') {
+    ingredientsText = analysed.ingredients;
+  } else if (Array.isArray(analysed.ingredients)) {
+    ingredientsText =
+      analysed.ingredients
+        .map((i) => asRecord(i).name)
+        .filter(Boolean)
+        .join(', ') || null;
+  } else if (typeof scraped.ingredients_text === 'string') {
+    ingredientsText = scraped.ingredients_text;
+  }
+
   return {
-    barcode: String(payload.ean13 ?? payload.upc12 ?? barcode),
+    barcode: String(payload.gtin_barcode ?? general.upc12 ?? barcode),
     name,
-    brand: typeof analysed.brand === 'string' ? analysed.brand : null,
-    category: typeof analysed.category === 'string' ? analysed.category : null,
-    imageUrl: typeof analysed.image_url === 'string' ? analysed.image_url : null,
-    ingredientsText:
-      typeof analysed.ingredients === 'string'
-        ? analysed.ingredients
-        : typeof analysed.ingredients_text === 'string'
-          ? analysed.ingredients_text
-          : null,
+    brand: typeof general.brandName === 'string' ? general.brandName : null,
+    category: typeof general.category === 'string' ? general.category : null,
+    imageUrl: typeof general.imageUrl === 'string' ? general.imageUrl : null,
+    ingredientsText,
     nutritionPer100g: {
-      energyKcal: toNum(nutrition.energy_kcal ?? nutrition.calories),
-      proteinG: toNum(nutrition.protein_g ?? nutrition.protein),
-      carbsG: toNum(nutrition.carbohydrates_g ?? nutrition.carbohydrates),
-      sugarsG: toNum(nutrition.sugars_g ?? nutrition.sugars),
-      fatG: toNum(nutrition.fat_g ?? nutrition.total_fat),
-      saturatedFatG: toNum(nutrition.saturated_fat_g ?? nutrition.saturated_fat),
-      fiberG: toNum(nutrition.fiber_g ?? nutrition.dietary_fiber),
-      sodiumMg: toNum(nutrition.sodium_mg ?? nutrition.sodium),
+      energyKcal: pickNutrient(macros, (n) => n.includes('energy') || n.includes('calorie')),
+      proteinG: pickNutrient(macros, (n) => n.includes('protein')),
+      carbsG: pickNutrient(macros, (n) => n.includes('carb') && !n.includes('sugar')),
+      sugarsG: pickNutrient(macros, (n) => n.includes('sugar') && !n.includes('added')),
+      fatG: pickNutrient(
+        macros,
+        (n) =>
+          (n === 'fat' || n.includes('total fat') || n.includes('fat')) &&
+          !n.includes('saturat') &&
+          !n.includes('trans')
+      ),
+      saturatedFatG: pickNutrient(macros, (n) => n.includes('saturat')),
+      fiberG: pickNutrient(macros, (n) => n.includes('fiber') || n.includes('fibre')),
+      sodiumMg: pickNutrient(macros, (n) => n.includes('sodium')),
     },
     scores: {
-      nutriScore: normalizeGrade(analysed.nutriscore_grade ?? additionalInfo.nutriscore_grade),
+      nutriScore: normalizeGrade(additionalInfo.nutriscore_grade ?? analysed.nutriscore_grade),
       novaGroup: toNum(additionalInfo.nova_group ?? analysed.nova_group),
-      ecoScore: normalizeGrade(analysed.ecoscore ?? additionalInfo.ecoscore),
+      ecoScore: normalizeGrade(additionalInfo.ecoscore ?? analysed.ecoscore),
     },
     dietaryFlags: {
       vegan: toBool(dietary.Vegan),
       vegetarian: toBool(dietary.Vegetarian),
       glutenFree: glutenStatus ? glutenStatus.includes('free') || glutenStatus === 'no' : null,
     },
-    allergens,
+    allergens: confirmedAllergens,
     inferredAllergens,
     safetyFlags: {
       carcinogenic: toBool(safety.Carcinogenic),
