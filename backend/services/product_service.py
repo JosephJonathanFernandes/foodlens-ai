@@ -38,7 +38,9 @@ class ProductService:
                 .first()
             )
         if not product:
+            import uuid
             product = models.Product(
+                id=str(uuid.uuid4()),
                 barcode=barcode,
                 product_name=product_name,
                 brand=brand,

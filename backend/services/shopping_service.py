@@ -188,12 +188,13 @@ class ExpiryService:
             .filter(scan_models.Scan.id == scan_id)
             .first()
         )
-        if not scan or not scan.product_name:
+        if not scan:
             return None
 
         item = models.ExpiryItem(
+            id=str(uuid.uuid4()),
             user_id=user_id,
-            product_name=scan.product_name,
+            product_name=scan.product_name or "Scanned product",
             brand=scan.brand,
             expiry_date=expiry_date,
             scan_id=scan_id,

@@ -12,6 +12,18 @@ class OCRResult:
         self.box = box  # (x1, y1, x2, y2)
 
 
+# Cache OCR readers per (engine, languages) so expensive models load only once.
+# EasyOCR readers hold hundreds of MB of model weights; re-creating them per
+# request can exhaust memory and crash the server.
+_READER_CACHE = {}
+
+
+def _get_cached_reader(key, factory):
+    if key not in _READER_CACHE:
+        _READER_CACHE[key] = factory()
+    return _READER_CACHE[key]
+
+
 class OCRService:
     """Abstracts the OCR engine behind a common interface."""
 
@@ -52,14 +64,18 @@ class OCRService:
     def _get_reader(self):
         if self._reader is not None:
             return self._reader
+        key = (self.engine, tuple(self._languages()))
         if self.engine == "easyocr":
-            import easyocr
-            self._reader = easyocr.Reader(self._languages(), gpu=False, verbose=False)
+            def factory():
+                import easyocr
+                return easyocr.Reader(list(key[1]), gpu=False, verbose=False)
+            self._reader = _get_cached_reader(key, factory)
         elif self.engine == "paddleocr":
-            from paddleocr import PaddleOCR
-            self._reader = PaddleOCR(use_angle_cls=True, lang="en", show_log=False)
+            def factory():
+                from paddleocr import PaddleOCR
+                return PaddleOCR(use_angle_cls=True, lang="en", show_log=False)
+            self._reader = _get_cached_reader(key, factory)
         elif self.engine == "tesseract":
-            import pytesseract  # noqa: F401
             self._reader = "tesseract"
         else:
             raise ValueError(f"Unsupported OCR engine: {self.engine}")

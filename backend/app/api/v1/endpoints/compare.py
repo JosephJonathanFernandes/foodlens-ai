@@ -143,15 +143,15 @@ def _compare_ingredients(
     b_additives = set()
 
     for ing in a_ingredients:
-        name = ing.get("ingredient", {}).get("name") or ing.get("raw_name", "")
+        name = (ing.get("ingredient") or {}).get("name") or ing.get("raw_name", "")
         a_names.add(name.lower())
-        if ing.get("ingredient", {}).get("is_additive"):
+        if (ing.get("ingredient") or {}).get("is_additive"):
             a_additives.add(name.lower())
 
     for ing in b_ingredients:
-        name = ing.get("ingredient", {}).get("name") or ing.get("raw_name", "")
+        name = (ing.get("ingredient") or {}).get("name") or ing.get("raw_name", "")
         b_names.add(name.lower())
-        if ing.get("ingredient", {}).get("is_additive"):
+        if (ing.get("ingredient") or {}).get("is_additive"):
             b_additives.add(name.lower())
 
     common = a_names & b_names
@@ -425,3 +425,4 @@ def _build_trade_offs(
         )
 
     return offs
+

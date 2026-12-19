@@ -155,7 +155,8 @@ def process_scan(
             try:
                 ocr_svc = get_ocr_service()
                 ocr_results = ocr_svc.extract_text(ocr_source_path)
-                full_text = ocr_svc.extract_full_text(ocr_source_path)
+                # Build text from the same results (avoids running OCR twice)
+                full_text = "\n".join(r.text for r in ocr_results if r.text)
                 # Clean up temp preprocessed file
                 if ocr_source_path and ocr_source_path != img.uri and os.path.exists(ocr_source_path):
                     try:

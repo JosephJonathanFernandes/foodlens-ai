@@ -119,13 +119,11 @@ def create_product(request: schemas.ProductCreate, db: Session = Depends(get_db)
     return product
 
 
-@router.get("/products/{product_id}", response_model=schemas.ProductOut, tags=["product"])
-def get_product(product_id: str, db: Session = Depends(get_db)):
+# NOTE: static paths must come before /products/{product_id} to avoid being captured as an id.
+@router.get("/products/search", response_model=List[schemas.ProductOut], tags=["product"])
+def search_products(q: str, limit: int = Query(10, le=50), db: Session = Depends(get_db)):
     svc = ProductService(db)
-    product = svc.get_product(product_id)
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
-    return product
+    return svc.search_products(query=q, limit=limit)
 
 
 @router.get("/products/barcode/{barcode}", response_model=schemas.ProductOut, tags=["product"])
@@ -137,10 +135,13 @@ def get_product_by_barcode(barcode: str, db: Session = Depends(get_db)):
     return product
 
 
-@router.get("/products/search", response_model=List[schemas.ProductOut], tags=["product"])
-def search_products(q: str, limit: int = Query(10, le=50), db: Session = Depends(get_db)):
+@router.get("/products/{product_id}", response_model=schemas.ProductOut, tags=["product"])
+def get_product(product_id: str, db: Session = Depends(get_db)):
     svc = ProductService(db)
-    return svc.search_products(query=q, limit=limit)
+    product = svc.get_product(product_id)
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return product
 
 
 @router.post("/products/{product_id}/substitutions", response_model=schemas.ProductSubstitutionOut, tags=["product"])

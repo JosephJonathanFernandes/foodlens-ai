@@ -145,7 +145,7 @@ class PersonalizationService:
             "scan_id": scan_id,
             "product_name": scan.product_name,
             "brand": scan.brand,
-            "language": scan.language or "en",
+            "language": (scan.report.language if scan.report else None) or "en",
             "ingredients": [
                 {
                     "raw_name": ing.raw_name,
@@ -293,7 +293,7 @@ class PersonalizationService:
                             "ingredient_name": "Total Sugars",
                             "reason": "High sugar content",
                             "severity": "warning" if val > 20 else "caution",
-                            "message": f"⚠️ High sugar: {sugar.value} {s.unit or 'g'} per serving.",
+                            "message": f"⚠️ High sugar: {sugar.value} {sugar.unit or 'g'} per serving.",
                         })
                 except (ValueError, AttributeError):
                     pass
