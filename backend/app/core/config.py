@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     # English is always included so mixed English/regional labels work.
     OCR_LANGUAGES: str = "en"
 
+    # NutriGraphAPI (optional barcode provider)
+    NUTRIGRAPH_ENABLED: bool = False
+    NUTRIGRAPH_API_KEY: str = ""
+    NUTRIGRAPH_BASE_URL: str = "https://api.nutrigraphapi.com"
+    NUTRIGRAPH_CACHE_TTL_HOURS: int = 24
+
     LLM_PROVIDER: str = "mock"
     LLM_API_KEY: str = ""
     LLM_MODEL: str = ""

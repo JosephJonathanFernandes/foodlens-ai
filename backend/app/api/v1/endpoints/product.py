@@ -10,7 +10,8 @@ from models import scan as models
 from schemas import user as schemas
 from services.product_service import ProductService
 from services.openfoodfacts_service import OpenFoodFactsService
-from services.nova_service import NovaService
+from services.nutrigraph_service import NutriGraphService, normalize_barcode
+from services.nova_service import NovaService, NOVA_INFO
 
 router = APIRouter()
 
@@ -26,22 +27,41 @@ def get_db():
         db.close()
 
 
+def _nova_from_group(group) -> Optional[dict]:
+    """Build a NOVA block from an explicit group number, or None."""
+    try:
+        g = int(group)
+    except (ValueError, TypeError):
+        return None
+    if g not in NOVA_INFO:
+        return None
+    info = NOVA_INFO[g]
+    return {
+        "nova_group": g,
+        "label": info["label"],
+        "short": info["short"],
+        "description": info["description"],
+        "markers": [],
+        "confidence": 90,
+        "color": info["color"],
+    }
+
+
 @router.get("/lookup/{barcode}", tags=["product"])
 def lookup_barcode(barcode: str, db: Session = Depends(get_db)):
-    """Look up a product by barcode.
+    """Look up a product by barcode through a provider chain.
 
-    First checks the local product database, then falls back to the free
-    Open Food Facts database (3M+ products). Returns product info plus
-    NOVA processing classification.
+    Order: local database -> NutriGraphAPI (if enabled) -> Open Food Facts.
+    Every provider failure falls through to the next. The response always
+    names its `source` and includes `attribution` when required.
     """
-    # 1. Try local database first
+    code = normalize_barcode(barcode)
+
+    # 1. Local database
     svc = ProductService(db)
-    local = svc.get_product_by_barcode(barcode)
+    local = svc.get_product_by_barcode(code)
     if local:
-        nova = nova_service.classify(
-            ingredients_text=local.ingredients_text,
-            additives_count=0,
-        )
+        nova = nova_service.classify(ingredients_text=local.ingredients_text, additives_count=0)
         return {
             "found": True,
             "source": "local",
@@ -58,32 +78,35 @@ def lookup_barcode(barcode: str, db: Session = Depends(get_db)):
             "nova": nova,
         }
 
-    # 2. Fall back to Open Food Facts
-    off_product = off_service.lookup_barcode(barcode)
+    # 2. NutriGraphAPI (optional provider; falls back on 404/429/timeout)
+    ng = NutriGraphService()
+    if ng.is_enabled():
+        ng_product = ng.fetch_product(code)
+        if ng_product:
+            nova = _nova_from_group(ng_product.get("nova_group")) or nova_service.classify(
+                ingredients_text=ng_product.get("ingredients_text"),
+                additives_count=0,
+            )
+            return {
+                "found": True,
+                "source": "nutrigraph",
+                "attribution": "Data by NutriGraphAPI",
+                "product": ng_product,
+                "nova": nova,
+            }
+
+    # 3. Open Food Facts
+    off_product = off_service.lookup_barcode(code)
     if off_product:
         nova = nova_service.classify(
             ingredients_text=off_product.get("ingredients_text"),
             additives_count=off_product.get("additives_count", 0),
         )
-        # Use OFF's own NOVA group if available (more reliable)
-        if off_product.get("nova_group"):
-            try:
-                off_nova = int(off_product["nova_group"])
-                if off_nova in (1, 2, 3, 4):
-                    from services.nova_service import NOVA_INFO
-                    info = NOVA_INFO[off_nova]
-                    nova = {
-                        "nova_group": off_nova,
-                        "label": info["label"],
-                        "short": info["short"],
-                        "description": info["description"],
-                        "markers": nova.get("markers", []),
-                        "confidence": 90,
-                        "color": info["color"],
-                        "source": "openfoodfacts",
-                    }
-            except (ValueError, TypeError):
-                pass
+        off_nova = _nova_from_group(off_product.get("nova_group"))
+        if off_nova:
+            off_nova["markers"] = nova.get("markers", [])
+            off_nova["source"] = "openfoodfacts"
+            nova = off_nova
         return {
             "found": True,
             "source": "openfoodfacts",
@@ -91,7 +114,7 @@ def lookup_barcode(barcode: str, db: Session = Depends(get_db)):
             "nova": nova,
         }
 
-    return {"found": False, "barcode": barcode, "message": "Product not found in any database."}
+    return {"found": False, "barcode": code, "message": "Product not found in any database."}
 
 
 @router.get("/search-off", tags=["product"])
@@ -99,6 +122,16 @@ def search_open_food_facts(q: str, limit: int = Query(10, le=25)):
     """Search the Open Food Facts database by product name."""
     results = off_service.search_products(q, limit=limit)
     return {"query": q, "count": len(results), "results": results}
+
+
+@router.get("/search-nutrigraph", tags=["product"])
+def search_nutrigraph(q: str, limit: int = Query(10, le=25)):
+    """Search products via NutriGraphAPI (if enabled). Returns [] otherwise."""
+    ng = NutriGraphService()
+    if not ng.is_enabled():
+        return {"query": q, "count": 0, "results": [], "enabled": False}
+    results = ng.search(q, limit=limit)
+    return {"query": q, "count": len(results), "results": results, "enabled": True}
 
 
 @router.post("/products", response_model=schemas.ProductOut, tags=["product"])

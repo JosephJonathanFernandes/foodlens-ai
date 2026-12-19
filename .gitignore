@@ -56,3 +56,9 @@ dist/
 .vscode/
 *.swp
 *.swo
+
+# Test/server logs
+_uv.log
+e2e.out
+*.out
+

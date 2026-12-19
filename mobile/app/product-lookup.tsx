@@ -207,7 +207,13 @@ export default function ProductLookupScreen() {
                   {product.brand && <Text style={styles.productBrand}>{product.brand}</Text>}
                   {product.quantity && <Text style={styles.productMeta}>{product.quantity}</Text>}
                   <Text style={styles.productSource}>
-                    Source: {result.source === 'openfoodfacts' ? 'Open Food Facts' : 'Local database'}
+                    Source: {
+                      result.source === 'openfoodfacts'
+                        ? 'Open Food Facts'
+                        : result.source === 'nutrigraph'
+                        ? 'NutriGraphAPI'
+                        : 'Local database'
+                    }
                   </Text>
                 </View>
               </View>
@@ -242,19 +248,34 @@ export default function ProductLookupScreen() {
               </View>
             )}
 
-            {/* Allergens */}
-            {product.allergens?.length > 0 && (
+            {/* Allergens - keep on-pack (confirmed) separate from inferred */}
+            {(product.allergens?.length > 0 || product.may_contain?.length > 0 || product.traces?.length > 0) && (
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>Allergens</Text>
-                <View style={styles.chipsWrap}>
-                  {product.allergens.map((a: string, i: number) => (
-                    <Text key={i} style={styles.allergenChip}>{a.replace('en:', '')}</Text>
-                  ))}
-                </View>
-                {product.traces?.length > 0 && (
-                  <Text style={styles.tracesText}>
-                    May contain traces: {product.traces.map((t: string) => t.replace('en:', '')).join(', ')}
-                  </Text>
+                {product.allergens?.length > 0 && (
+                  <>
+                    <Text style={styles.allergenSubLabel}>Declared on pack</Text>
+                    <View style={styles.chipsWrap}>
+                      {product.allergens.map((a: string, i: number) => (
+                        <Text key={i} style={styles.allergenChip}>{a.replace('en:', '')}</Text>
+                      ))}
+                    </View>
+                  </>
+                )}
+                {(product.may_contain?.length > 0 || product.traces?.length > 0) && (
+                  <>
+                    <Text style={styles.allergenSubLabel}>May contain / cross-contamination</Text>
+                    <View style={styles.chipsWrap}>
+                      {(product.may_contain || product.traces || []).map((a: string, i: number) => (
+                        <Text key={i} style={styles.mayContainChip}>{String(a).replace('en:', '')}</Text>
+                      ))}
+                    </View>
+                    {product.allergens_inferred?.length > 0 && (
+                      <Text style={styles.tracesText}>
+                        Some of these are AI-inferred or cross-contamination risks, not confirmed on-pack.
+                      </Text>
+                    )}
+                  </>
                 )}
               </View>
             )}
@@ -280,6 +301,14 @@ export default function ProductLookupScreen() {
                 <Text style={styles.cardTitle}>Ingredients</Text>
                 <Text style={styles.ingredientsText}>{product.ingredients_text}</Text>
               </View>
+            )}
+
+            {/* Source attribution */}
+            {result.source === 'nutrigraph' && (
+              <Text style={styles.attributionText}>Data by NutriGraphAPI</Text>
+            )}
+            {result.source === 'openfoodfacts' && (
+              <Text style={styles.attributionText}>Data by Open Food Facts</Text>
             )}
           </View>
         )}
@@ -375,4 +404,16 @@ const baseStyles = StyleSheet.create({
   nutritionLabel: { fontSize: 13.5, color: COLORS.onSurfaceVariant, fontWeight: '600' },
   nutritionValue: { fontSize: 13.5, color: COLORS.onSurface, fontWeight: '700' },
   ingredientsText: { fontSize: 13.5, color: COLORS.onSurfaceVariant, lineHeight: 20 },
+  allergenSubLabel: {
+    fontSize: 11.5, fontWeight: '800', color: COLORS.onSurfaceVariant,
+    marginTop: 6, marginBottom: 4, textTransform: 'uppercase',
+  },
+  mayContainChip: {
+    fontSize: 12, backgroundColor: COLORS.warningLight, color: COLORS.warning,
+    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, fontWeight: '700',
+  },
+  attributionText: {
+    fontSize: 11.5, color: COLORS.onSurfaceVariant, fontStyle: 'italic',
+    textAlign: 'center', marginTop: 4, marginBottom: 12,
+  },
 });
