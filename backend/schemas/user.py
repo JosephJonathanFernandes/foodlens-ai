@@ -420,3 +420,49 @@ class RecipeOut(BaseModel):
     match_percent: int = 0
     steps: List[str] = []
     tags: List[str] = []
+
+
+# ---- Meal Planner ----
+
+class MealPlanEntryCreate(BaseModel):
+    user_id: str
+    plan_date: date
+    meal_type: str = "dinner"
+    recipe_id: Optional[str] = None
+    recipe_name: str
+    notes: Optional[str] = None
+
+
+class MealPlanEntryOut(BaseModel):
+    id: str
+    user_id: str
+    plan_date: date
+    meal_type: Optional[str] = None
+    recipe_id: Optional[str] = None
+    recipe_name: str
+    notes: Optional[str] = None
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class MealPlanDay(BaseModel):
+    date: date
+    entries: List[MealPlanEntryOut] = []
+
+
+class MealPlanWeek(BaseModel):
+    week_start: date
+    week_end: date
+    days: List[MealPlanDay] = []
+
+
+class MealPlanShoppingItem(BaseModel):
+    name: str
+    quantity: int = 1
+    from_recipes: List[str] = []
+
+
+class BackupExport(BaseModel):
+    user_id: str
+    exported_at: str
+    data: Dict[str, Any]

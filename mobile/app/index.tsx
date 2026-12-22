@@ -135,6 +135,10 @@ export default function HomeScreen() {
               <View style={styles.actionIcon}>🔍</View>
               <Text style={styles.actionLabel}>Ingredient Glossary</Text>
             </TouchableOpacity>
+            <TouchableOpacity style={styles.actionCard} onPress={() => router.push('/mealplan')}>
+              <View style={styles.actionIcon}>🍽️</View>
+              <Text style={styles.actionLabel}>Meal Planner</Text>
+            </TouchableOpacity>
           </View>
         </View>
 

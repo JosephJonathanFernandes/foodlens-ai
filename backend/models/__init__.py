@@ -21,6 +21,7 @@ from models.user import (
 )
 from models.diary import DiaryEntry, NutritionGoal
 from models.pantry import PantryItem
+from models.mealplan import MealPlanEntry
 
 __all__ = [
     "Scan",
@@ -41,4 +42,5 @@ __all__ = [
     "DiaryEntry",
     "NutritionGoal",
     "PantryItem",
+    "MealPlanEntry",
 ]

@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Alert,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
@@ -73,6 +74,19 @@ export default function ProfileScreen() {
     }
   };
 
+  const handleExport = async () => {
+    if (!userId) return;
+    try {
+      const data = await api.exportUserData(userId);
+      await Share.share({
+        title: 'FoodLens AI backup',
+        message: JSON.stringify(data, null, 2),
+      });
+    } catch (e: any) {
+      Alert.alert('Export failed', e?.message || 'Could not export your data.');
+    }
+  };
+
   if (loading || !userId) {
     return (
       <SafeAreaView style={styles.container} edges={['bottom']}>
@@ -129,6 +143,17 @@ export default function ProfileScreen() {
               <View style={[styles.switchThumb, isDark && styles.switchThumbOn]} />
             </TouchableOpacity>
           </View>
+        </View>
+
+        {/* Data backup */}
+        <View style={styles.card}>
+          <Text style={styles.appearanceTitle}>Your data</Text>
+          <Text style={styles.appearanceSubtitle}>
+            Export your scans, diary, pantry and preferences as JSON.
+          </Text>
+          <TouchableOpacity style={styles.exportButton} onPress={handleExport}>
+            <Text style={styles.exportButtonText}>⬇ Export my data</Text>
+          </TouchableOpacity>
         </View>
 
         <View style={styles.section}>
@@ -202,6 +227,18 @@ const baseStyles = StyleSheet.create({
   },
   switchThumbOn: {
     alignSelf: 'flex-end',
+  },
+  exportButton: {
+    backgroundColor: COLORS.surfaceVariant,
+    borderRadius: SIZES.radiusSm,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  exportButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.primaryDark,
   },
   container: {
     flex: 1,

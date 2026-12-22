@@ -7,9 +7,14 @@ from sqlalchemy.orm import Session
 
 import uuid
 
+from datetime import datetime
+
 from database.session import SessionLocal
 from models import scan as models
 from models import user as user_models
+from models import diary as diary_models
+from models import pantry as pantry_models
+from models import mealplan as mealplan_models
 from schemas import scan as scan_schemas
 from schemas import user as schemas
 from services.user_service import UserService
@@ -124,6 +129,91 @@ def update_dietary_profile(user_id: str, request: schemas.DietaryProfileUpdate, 
     if not profile:
         raise HTTPException(status_code=404, detail="User not found")
     return profile
+
+
+@router.get("/users/{user_id}/export", response_model=schemas.BackupExport, tags=["user"])
+def export_user_data(user_id: str, db: Session = Depends(get_db)):
+    """Export all of a user's data as a JSON backup."""
+    user = db.query(user_models.User).filter(user_models.User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    def rows(model, *filters):
+        q = db.query(model)
+        for f in filters:
+            q = q.filter(f)
+        return q.all()
+
+    dietary = (
+        db.query(user_models.DietaryProfile)
+        .filter(user_models.DietaryProfile.user_id == user_id)
+        .first()
+    )
+
+    data = {
+        "user": {"id": user.id, "email": user.email, "name": user.name, "language": user.language},
+        "dietary": (
+            {
+                "avoid_milk": dietary.avoid_milk,
+                "avoid_peanuts": dietary.avoid_peanuts,
+                "avoid_tree_nuts": dietary.avoid_tree_nuts,
+                "avoid_soy": dietary.avoid_soy,
+                "avoid_wheat": dietary.avoid_wheat,
+                "avoid_eggs": dietary.avoid_eggs,
+                "avoid_fish": dietary.avoid_fish,
+                "avoid_crustaceans": dietary.avoid_crustaceans,
+                "avoid_sesame": dietary.avoid_sesame,
+                "avoid_mustard": dietary.avoid_mustard,
+                "avoid_gluten": dietary.avoid_gluten,
+                "is_vegetarian": dietary.is_vegetarian,
+                "is_vegan": dietary.is_vegan,
+                "is_halal": dietary.is_halal,
+                "is_kosher": dietary.is_kosher,
+                "is_low_sugar": dietary.is_low_sugar,
+                "is_low_sodium": dietary.is_low_sodium,
+                "is_low_fat": dietary.is_low_fat,
+                "is_high_protein": dietary.is_high_protein,
+                "is_diabetes_friendly": dietary.is_diabetes_friendly,
+            }
+            if dietary
+            else None
+        ),
+        "scans": [
+            {"id": s.id, "product_name": s.product_name, "brand": s.brand, "status": s.status,
+             "created_at": s.created_at.isoformat() if s.created_at else None}
+            for s in rows(models.Scan, models.Scan.user_id == user_id)
+        ],
+        "diary": [
+            {"product_name": e.product_name, "meal_type": e.meal_type, "entry_date": str(e.entry_date),
+             "calories": e.calories, "sugar_g": e.sugar_g, "sodium_mg": e.sodium_mg, "protein_g": e.protein_g}
+            for e in rows(diary_models.DiaryEntry, diary_models.DiaryEntry.user_id == user_id)
+        ],
+        "pantry": [
+            {"name": i.name, "quantity": i.quantity, "unit": i.unit, "category": i.category}
+            for i in rows(pantry_models.PantryItem, pantry_models.PantryItem.user_id == user_id)
+        ],
+        "shopping": [
+            {"product_name": i.product_name, "quantity": i.quantity, "unit": i.unit, "purchased": i.purchased}
+            for i in rows(user_models.ShoppingItem, user_models.ShoppingItem.user_id == user_id)
+        ],
+        "expiry": [
+            {"product_name": i.product_name, "expiry_date": str(i.expiry_date)}
+            for i in rows(user_models.ExpiryItem, user_models.ExpiryItem.user_id == user_id)
+        ],
+        "favorites": [
+            {"product_name": f.product_name, "brand": f.brand, "barcode": f.barcode}
+            for f in rows(user_models.FavoriteProduct, user_models.FavoriteProduct.user_id == user_id)
+        ],
+        "meal_plan": [
+            {"plan_date": str(m.plan_date), "meal_type": m.meal_type, "recipe_name": m.recipe_name}
+            for m in rows(mealplan_models.MealPlanEntry, mealplan_models.MealPlanEntry.user_id == user_id)
+        ],
+    }
+    return schemas.BackupExport(
+        user_id=user_id,
+        exported_at=datetime.utcnow().isoformat(),
+        data=data,
+    )
 
 
 # ---- Favorites ----

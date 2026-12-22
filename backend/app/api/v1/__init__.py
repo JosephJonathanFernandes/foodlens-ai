@@ -8,6 +8,7 @@ from app.api.v1.endpoints import (
     expiry,
     health,
     ingredients,
+    mealplan,
     pantry,
     personalization,
     product,
@@ -31,3 +32,4 @@ api_router.include_router(expiry.router, prefix="/expiry", tags=["expiry"])
 api_router.include_router(personalization.router, prefix="/personalization", tags=["personalization"])
 api_router.include_router(diary.router, prefix="/diary", tags=["diary"])
 api_router.include_router(pantry.router, prefix="/pantry", tags=["pantry"])
+api_router.include_router(mealplan.router, prefix="/mealplan", tags=["mealplan"])

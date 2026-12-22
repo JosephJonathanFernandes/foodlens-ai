@@ -253,6 +253,19 @@ export const api = {
     request(`/api/pantry/recipes?user_id=${encodeURIComponent(userId)}&limit=${limit}`),
   getPantryExpiring: (userId: string, days = 3) =>
     request(`/api/pantry/expiring?user_id=${encodeURIComponent(userId)}&days=${days}`),
+
+  // Meal planner
+  addMealPlanEntry: (data: any) =>
+    request('/api/mealplan', { method: 'POST', body: JSON.stringify(data) }),
+  getMealPlanWeek: (userId: string, weekStart: string) =>
+    request(`/api/mealplan?user_id=${encodeURIComponent(userId)}&week_start=${encodeURIComponent(weekStart)}`),
+  deleteMealPlanEntry: (entryId: string) =>
+    request(`/api/mealplan/${entryId}`, { method: 'DELETE' }),
+  getMealPlanShoppingList: (userId: string, weekStart: string) =>
+    request(`/api/mealplan/shopping-list?user_id=${encodeURIComponent(userId)}&week_start=${encodeURIComponent(weekStart)}`),
+
+  // Data export
+  exportUserData: (userId: string) => request(`/api/user/users/${userId}/export`),
   addPantryFromScan: (userId: string, scanId: string) =>
     request(`/api/pantry/from-scan?user_id=${encodeURIComponent(userId)}&scan_id=${encodeURIComponent(scanId)}`, { method: 'POST' }),
   addDiaryFromScan: (userId: string, scanId: string, mealType = 'snack') =>
