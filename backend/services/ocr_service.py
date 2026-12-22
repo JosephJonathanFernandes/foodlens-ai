@@ -137,7 +137,48 @@ class OCRService:
                         ),
                     )
                 )
-        return results
+
+        # Order regions in natural reading order (top-to-bottom, left-to-right)
+        # so multi-line ingredient lists reconstruct correctly.
+        return self._sort_reading_order(results)
+
+    @staticmethod
+    def _sort_reading_order(results: List["OCRResult"]) -> List["OCRResult"]:
+        """Sort OCR regions by reading order using their bounding boxes.
+
+        Regions are grouped into lines with a vertical tolerance, then each
+        line is ordered left-to-right.
+        """
+        if not results:
+            return results
+
+        def top(r):
+            return r.box[1] if r.box else 0
+
+        def left(r):
+            return r.box[0] if r.box else 0
+
+        # Use the median box height as the line-grouping tolerance
+        heights = [r.box[3] - r.box[1] for r in results if r.box]
+        tolerance = max(10, int(sum(heights) / len(heights) * 0.6)) if heights else 20
+
+        ordered = sorted(results, key=lambda r: (top(r), left(r)))
+        lines = []
+        current = []
+        current_top = None
+        for r in ordered:
+            t = top(r)
+            if current_top is None or abs(t - current_top) <= tolerance:
+                current.append(r)
+                if current_top is None:
+                    current_top = t
+            else:
+                lines.append(sorted(current, key=left))
+                current = [r]
+                current_top = t
+        if current:
+            lines.append(sorted(current, key=left))
+        return [r for line in lines for r in line]
 
     def extract_full_text(self, image_path: str) -> str:
         """Return all OCR text joined into a single string (raw output preserved)."""

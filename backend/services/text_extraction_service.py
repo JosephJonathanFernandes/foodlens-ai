@@ -43,6 +43,69 @@ class TextExtractionService:
         lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
         return "\n".join(lines)
 
+    # Prefixes that are not part of an ingredient name
+    _INGREDIENT_PREFIXES = re.compile(
+        r"^\s*(ingredients?|contains?|may\s+contain|includes?|made\s+with|composition)\s*[:\-]?\s*",
+        re.IGNORECASE,
+    )
+    # Lines that describe the manufacturer, not ingredients
+    _NON_INGREDIENT = re.compile(
+        r"(manufactur|packed\s+by|marketed\s+by|best\s+before|expiry|net\s+(qty|quantity|wt)|"
+        r"fssai|licen[cs]e|customer\s+care|helpline|store\s+in|nutrition)",
+        re.IGNORECASE,
+    )
+
+    def split_ingredients(self, text: str, limit: int = 60) -> List[str]:
+        """Split an ingredients block into clean ingredient tokens.
+
+        Handles commas/semicolons/newlines, strips percentages and the
+        'Ingredients:'/'Contains:' prefixes, splits on ' and ', drops
+        non-ingredient lines, and de-duplicates while preserving order.
+        """
+        if not text:
+            return []
+
+        cleaned_lines = []
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            if self._NON_INGREDIENT.search(line) and not re.search(r"ingredient", line, re.IGNORECASE):
+                continue
+            cleaned_lines.append(self._INGREDIENT_PREFIXES.sub("", line.strip()))
+
+        blob = " ".join(cleaned_lines)
+        # Split on commas, semicolons, and newlines
+        parts = re.split(r"[,;\n]", blob)
+        tokens: List[str] = []
+        for part in parts:
+            # Split "salt and sugar" into two
+            for sub in re.split(r"\s+and\s+", part, flags=re.IGNORECASE):
+                token = sub.strip(" .:-()[]")
+                # Strip an inline 'Contains:' / 'Ingredients:' label
+                token = self._INGREDIENT_PREFIXES.sub("", token).strip(" .:-")
+                # Drop percentages / pure numbers / units-only tokens
+                token = re.sub(r"\(\s*\d+(\.\d+)?\s*%\s*\)", "", token)
+                token = re.sub(r"\b\d+(\.\d+)?\s*%", "", token)
+                token = token.strip(" .:-()[]")
+                if not token or re.fullmatch(r"[\d\s.%]+", token):
+                    continue
+                if len(token) < 2:
+                    continue
+                tokens.append(token)
+
+        # De-duplicate, case-insensitive, preserving order
+        seen = set()
+        result = []
+        for t in tokens:
+            key = t.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            result.append(t)
+            if len(result) >= limit:
+                break
+        return result
+
     def classify_sections(self, text: str) -> List[SectionClassification]:
         """Classify lines into sections. Unclassified lines go to 'other'."""
         classified: List[SectionClassification] = []

@@ -20,6 +20,13 @@ class AllergenService:
         "crustaceans": ["crab", "prawn", "shrimp", "lobster", "crustacean"],
         "sesame": ["sesame", "til"],
         "mustard": ["mustard"],
+        "sulphites": [
+            "sulphite", "sulfite", "sulphur dioxide", "sulfur dioxide",
+            "metabisulfite", "metabisulphite", "e220", "e221", "e224", "e228",
+        ],
+        "celery": ["celery"],
+        "lupin": ["lupin"],
+        "molluscs": ["mollusc", "mollusk", "mussel", "oyster", "squid", "octopus", "clam", "snail"],
     }
 
     # Phrases that indicate a warning rather than a declared ingredient

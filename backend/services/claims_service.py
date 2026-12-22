@@ -45,6 +45,38 @@ class ClaimsService:
             "meaning": "Contains some real fruit content.",
             "caveat": "May contain only a small amount; check fruit percentage and added sugars.",
         },
+        "high_fibre": {
+            "meaning": "Contains more dietary fibre than comparable products.",
+            "caveat": "Check the fibre grams per serving on the nutrition table.",
+        },
+        "no_preservatives": {
+            "meaning": "No preservatives are claimed to be added.",
+            "caveat": "The product may still use natural preservation (salt, sugar, acidity).",
+        },
+        "gluten_free": {
+            "meaning": "Claimed to be free of gluten.",
+            "caveat": "Cross-contamination can occur; look for a certified gluten-free mark if you have coeliac disease.",
+        },
+        "vegan": {
+            "meaning": "No animal-derived ingredients.",
+            "caveat": "Check the ingredient list - honey, gelatin and dairy can be hidden in flavourings.",
+        },
+        "whole_grain": {
+            "meaning": "Made with whole grains.",
+            "caveat": "The product may still contain refined flour; check the ingredient order.",
+        },
+        "keto": {
+            "meaning": "Suitable for a low-carbohydrate ketogenic diet (claimed).",
+            "caveat": "Verify net carbs per serving yourself.",
+        },
+        "probiotic": {
+            "meaning": "Contains live cultures claimed to be beneficial.",
+            "caveat": "Live-culture counts and benefits vary; check strain and CFU if relevant.",
+        },
+        "zero_sugar": {
+            "meaning": "Claimed to contain no sugar.",
+            "caveat": "May contain sugar alcohols or artificial sweeteners; check ingredients.",
+        },
     }
 
     def detect(self, text: str) -> List[Dict[str, str]]:

@@ -200,8 +200,8 @@ def process_scan(
         ingredient_explanations = []
         ingredients_section = [c for c in classified if c.section == "ingredients"]
         ingredients_text = "\n".join(c.text for c in ingredients_section)
-        # crude ingredient split - handle commas and newlines
-        raw_ingredients = [i.strip() for i in ingredients_text.replace(",", "\n").splitlines() if i.strip()]
+        # structured ingredient split (prefixes, percentages, "and", dedupe)
+        raw_ingredients = text_extraction_service.TextExtractionService().split_ingredients(ingredients_text)
 
         extracted_ingredients = []
         for raw in raw_ingredients[:50]:
