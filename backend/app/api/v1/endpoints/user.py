@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 import uuid
 
-from datetime import datetime
+from datetime import date, datetime
 
 from database.session import SessionLocal
 from models import scan as models
@@ -214,6 +214,104 @@ def export_user_data(user_id: str, db: Session = Depends(get_db)):
         exported_at=datetime.utcnow().isoformat(),
         data=data,
     )
+
+
+@router.post("/users/{user_id}/import", tags=["user"])
+def import_user_data(user_id: str, payload: dict, db: Session = Depends(get_db)):
+    """Import a JSON backup produced by /export (merges into the user's data)."""
+    user = db.query(user_models.User).filter(user_models.User.id == user_id).first()
+    if not user:
+        user = user_models.User(id=user_id)
+        db.add(user)
+        db.commit()
+
+    data = payload.get("data", payload)
+    counts = {}
+
+    # Dietary profile
+    if isinstance(data.get("dietary"), dict):
+        UserService(db).update_dietary_profile(user_id, **data["dietary"])
+        counts["dietary"] = 1
+
+    # Pantry
+    n = 0
+    for it in data.get("pantry") or []:
+        db.add(pantry_models.PantryItem(
+            id=str(uuid.uuid4()), user_id=user_id, name=it.get("name", "?"),
+            quantity=it.get("quantity", 1), unit=it.get("unit"), category=it.get("category"),
+        ))
+        n += 1
+    counts["pantry"] = n
+
+    # Shopping
+    n = 0
+    for it in data.get("shopping") or []:
+        db.add(user_models.ShoppingItem(
+            id=str(uuid.uuid4()), user_id=user_id, product_name=it.get("product_name", "?"),
+            quantity=it.get("quantity", 1), unit=it.get("unit"),
+            purchased=it.get("purchased", False),
+        ))
+        n += 1
+    counts["shopping"] = n
+
+    # Expiry
+    n = 0
+    for it in data.get("expiry") or []:
+        try:
+            exp = date.fromisoformat(it.get("expiry_date"))
+        except (TypeError, ValueError):
+            continue
+        item = user_models.ExpiryItem(
+            id=str(uuid.uuid4()), user_id=user_id,
+            product_name=it.get("product_name", "?"), expiry_date=exp,
+        )
+        item.update_days_remaining()
+        db.add(item)
+        n += 1
+    counts["expiry"] = n
+
+    # Favorites
+    n = 0
+    for it in data.get("favorites") or []:
+        db.add(user_models.FavoriteProduct(
+            id=str(uuid.uuid4()), user_id=user_id,
+            product_name=it.get("product_name"), brand=it.get("brand"), barcode=it.get("barcode"),
+        ))
+        n += 1
+    counts["favorites"] = n
+
+    # Diary
+    n = 0
+    for it in data.get("diary") or []:
+        try:
+            d = date.fromisoformat(it.get("entry_date"))
+        except (TypeError, ValueError):
+            d = date.today()
+        db.add(diary_models.DiaryEntry(
+            id=str(uuid.uuid4()), user_id=user_id, product_name=it.get("product_name", "?"),
+            meal_type=it.get("meal_type", "snack"), entry_date=d,
+            calories=it.get("calories"), sugar_g=it.get("sugar_g"),
+            sodium_mg=it.get("sodium_mg"), protein_g=it.get("protein_g"),
+        ))
+        n += 1
+    counts["diary"] = n
+
+    # Meal plan
+    n = 0
+    for it in data.get("meal_plan") or []:
+        try:
+            d = date.fromisoformat(it.get("plan_date"))
+        except (TypeError, ValueError):
+            continue
+        db.add(mealplan_models.MealPlanEntry(
+            id=str(uuid.uuid4()), user_id=user_id, plan_date=d,
+            meal_type=it.get("meal_type", "dinner"), recipe_name=it.get("recipe_name", "?"),
+        ))
+        n += 1
+    counts["meal_plan"] = n
+
+    db.commit()
+    return {"detail": "Imported", "counts": counts}
 
 
 # ---- Favorites ----

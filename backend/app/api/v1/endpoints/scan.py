@@ -546,6 +546,8 @@ def get_full_report(scan_id: str, db: Session = Depends(get_db)):
             {
                 "id": i.id,
                 "uri": i.uri,
+                # URL path served by the /uploads static mount
+                "url": "/uploads/" + os.path.basename(i.uri.replace("\\", "/")),
                 "type": i.type,
                 "quality": i.get_quality(),
             }

@@ -17,7 +17,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { COLORS, SIZES, LANGUAGES } from '@/constants/theme';
+import { Image } from 'expo-image';
+import { COLORS, SIZES, LANGUAGES, API_BASE_URL } from '@/constants/theme';
 import { api } from '@/services/api';
 import { speak, stopSpeaking } from '@/services/speech';
 import { storage, cache } from '@/services/storage';
@@ -651,6 +652,22 @@ export default function ReportScreen() {
           {activeTab === 'complete' && (
             <View>
               <Text style={styles.sectionTitle}>Complete Label Data</Text>
+              {images.length > 0 && (
+                <View style={styles.card}>
+                  <Text style={styles.cardTitle}>Captured Images</Text>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.imageGallery}>
+                    {images.map((img: any) => (
+                      <Image
+                        key={img.id}
+                        source={{ uri: `${API_BASE_URL}${img.url}` }}
+                        style={styles.labelImage}
+                        contentFit="cover"
+                        transition={150}
+                      />
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
               <View style={styles.card}>
                 <Text style={styles.cardTitle}>Raw OCR Text</Text>
                 <Text style={styles.bodyText}>
@@ -1299,6 +1316,16 @@ const baseStyles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
+  },
+  imageGallery: {
+    gap: 8,
+    paddingVertical: 4,
+  },
+  labelImage: {
+    width: 120,
+    height: 120,
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceVariant,
   },
   verdictCard: {
     borderRadius: SIZES.radius,
